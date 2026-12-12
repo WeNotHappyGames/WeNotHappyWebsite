@@ -49,3 +49,10 @@ Upload the complete `wenothappy-exact-site` folder contents to the static host, 
 
 MOBILE HOMEPAGE
 At phone widths (620px and below), the homepage switches to a stacked layout with separate, full-width crops of the existing game-card artwork. The original desktop composition remains in use above that breakpoint.
+
+
+TRANSPARENT HOMEPAGE LAYER
+- The desktop homepage now uses assets/wenothappy-ui.png, a transparent UI-only layer cut from the approved homepage artwork.
+- The graveyard-background.webp remains the full-page background and shows through outside the logo, navigation, game cards, and footer UI.
+- The original assets/wenothappy-homepage.webp is preserved as the source artwork.
+- The mobile layout uses the same transparent UI layer for its logo and game-card crops.

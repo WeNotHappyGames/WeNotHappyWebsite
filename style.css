@@ -1,28 +1,26 @@
 * { box-sizing: border-box; }
 html {
   min-height: 100%;
-  background: #09060d;
+  background: #08050b;
   scroll-behavior: smooth;
 }
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: #09060d;
-  /* High-resolution graveyard artwork fills the entire browser viewport. */
-  background-image:
-    linear-gradient(rgba(8, 3, 13, .16), rgba(8, 3, 13, .30)),
-    url("assets/graveyard-background.webp");
-  background-position: center center;
+  background-color: #08050b;
+  /* The supplied homepage artwork fades naturally into this full-screen darkness. */
+  background: #08050b;
+  background-image: radial-gradient(ellipse at 50% 42%, #130b18 0%, #08050b 72%);
   background-repeat: no-repeat;
   background-size: cover;
   background-attachment: fixed;
 }
 .page {
   position: relative;
-  width: min(100%, 1440px);
+  width: min(100%, 1220px);
   margin: 0 auto;
   line-height: 0;
-  overflow: hidden;
+  overflow: visible;
   background: transparent;
 }
 .design {
@@ -77,16 +75,16 @@ body {
   background: rgba(255, 220, 235, .08);
 }
 /* Click areas aligned to the original artwork, now centered in the wider canvas. */
-.nav-games   { left: 29.80%; top: 31.7%; width: 5.43%; height: 2.8%; }
-.nav-about   { left: 42.05%; top: 31.7%; width: 5.85%; height: 2.8%; }
-.nav-news    { left: 52.93%; top: 31.7%; width: 5.85%; height: 2.8%; }
-.nav-contact { left: 63.45%; top: 31.7%; width: 7.35%; height: 2.8%; }
-.murk-play   { left: 22.44%; top: 71.8%; width: 18.22%; height: 4.7%; }
-.dungeon-play{ left: 61.79%; top: 71.8%; width: 17.97%; height: 4.7%; }
-.social-youtube { left: 38.26%; top: 84.5%; width: 4.35%; height: 4.5%; }
-.social-discord { left: 45.36%; top: 84.5%; width: 4.43%; height: 4.5%; }
-.social-x       { left: 52.06%; top: 84.5%; width: 4.01%; height: 4.5%; }
-.social-twitch  { left: 58.00%; top: 84.5%; width: 4.51%; height: 4.5%; }
+.nav-games   { left: 25.7%; top: 31.8%; width: 6.7%; height: 2.5%; }
+.nav-about   { left: 40.7%; top: 31.8%; width: 6.0%; height: 2.5%; }
+.nav-news    { left: 54.0%; top: 31.8%; width: 5.2%; height: 2.5%; }
+.nav-contact { left: 66.5%; top: 31.8%; width: 7.3%; height: 2.5%; }
+.murk-play   { left: 17.0%; top: 72.1%; width: 21.0%; height: 4.4%; }
+.dungeon-play{ left: 63.5%; top: 72.1%; width: 21.0%; height: 4.4%; }
+.social-youtube { left: 36.3%; top: 84.8%; width: 4.8%; height: 4.0%; }
+.social-discord { left: 44.4%; top: 84.8%; width: 4.8%; height: 4.0%; }
+.social-x       { left: 52.3%; top: 84.8%; width: 4.8%; height: 4.0%; }
+.social-twitch  { left: 60.0%; top: 84.8%; width: 4.8%; height: 4.0%; }
 .games-anchor { position: absolute; left: 0; top: 35%; }
 .mobile-layout { display: none; }
 @media (max-width: 620px) {
@@ -108,10 +106,10 @@ body {
   }
   .mobile-logo {
     display: block;
-    width: min(86vw, 360px);
-    aspect-ratio: 2.8 / 1;
+    width: min(90vw, 390px);
+    aspect-ratio: 1100 / 350;
     margin: 0 auto;
-    background: url("assets/wenothappy-homepage.webp") no-repeat 50% 5.2% / 161.3% auto;
+    background: url("assets/mobile-logo.png") center / 100% 100% no-repeat;
   }
   .mobile-heading p {
     max-width: 330px;
@@ -124,20 +122,29 @@ body {
   .mobile-game-card {
     display: block;
     width: min(100%, 440px);
-    aspect-ratio: 1 / 1;
+    aspect-ratio: 1.104 / 1;
     justify-self: center;
     border-radius: 8px;
-    background-image: url("assets/wenothappy-homepage.webp");
     background-repeat: no-repeat;
-    background-size: 264.55% auto;
+    background-position: center;
+    background-size: 100% 100%;
     -webkit-tap-highlight-color: rgba(230, 160, 210, .2);
   }
   .mobile-game-card:focus-visible {
     outline: 3px solid #f1c4d3;
     outline-offset: 3px;
   }
-  .mobile-murk { background-position: 17.7% 64%; }
-  .mobile-dungeon { background-position: 82.2% 64%; }
+  .mobile-murk { background-image: url("assets/mobile-murk.png"); }
+  .mobile-dungeon { background-image: url("assets/mobile-dungeon.png"); }
+  body {
+    background-color: #09060d;
+    background-image:
+      linear-gradient(rgba(8, 3, 13, .16), rgba(8, 3, 13, .30)),
+      url("assets/graveyard-background.webp");
+    background-position: center top;
+    background-size: auto, cover;
+    background-attachment: scroll;
+  }
 }
 @media (min-width: 1441px) {
   .page { box-shadow: 0 0 80px rgba(0,0,0,.55); }
