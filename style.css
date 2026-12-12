@@ -125,6 +125,7 @@ body {
     aspect-ratio: 1.104 / 1;
     justify-self: center;
     border-radius: 8px;
+    background-image: url("assets/wenothappy-ui.png");
     background-repeat: no-repeat;
     background-position: center;
     background-size: 100% 100%;
