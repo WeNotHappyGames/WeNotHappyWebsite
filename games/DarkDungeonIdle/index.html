@@ -24,6 +24,15 @@
   --f-body: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
   color-scheme: dark;
 }
+/* Light mode: same tokens, redefined. Chosen in Save & settings and saved with the game. */
+:root[data-theme="light"] {
+  --bg: #e3e1dc; --panel: #f2f0eb; --panel-2: #e8e5de; --line: #c6c1b5;
+  --fg: #231f1a; --muted: #6a655c;
+  --ember: #c4691f; --ember-dim: #e2b78c; --moss: #4f7a3b; --blood: #a23a31; --arcane: #6a55a8; --gold: #8a6812;
+  color-scheme: light;
+}
+:root[data-theme="light"] .bar.xp > i { background: linear-gradient(90deg, #7fa66a, var(--moss)); }
+.dg-enemy { color: #e6dfd2; }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body {
@@ -796,6 +805,7 @@ function newState() {
     skills: Object.fromEntries(SKILLS.map(s => [s.id, { xp: 0 }])),
     bank: { capacity: START_BANK_SLOTS, items: [] },   // items: [{ id, qty }]; one entry = one slot
     activity: null,                                    // { skill, action, startedAt }
+    theme: 'dark',                                     // 'dark' or 'light'
     dungeon: null,                                     // the current dungeon run, if any
     stats: { actionsCompleted: 0 },
   };
@@ -817,6 +827,7 @@ function migrate(s) {
   out.cookFuel = s.cookFuel === 'log' ? 'log' : 'charcoal';
   out.cookLog = TREES.some(t => t.item === s.cookLog) ? s.cookLog : 'pine_log';
   if (out.activity && !getAction(out.activity.skill, out.activity.action)) out.activity = null;
+  out.theme = s.theme === 'light' ? 'light' : 'dark';
   if (!s.dungeon || !DUNGEONS.some(x => x.id === s.dungeon.id)) out.dungeon = null;
   if (out.dungeon) out.activity = null;
   out.version = SAVE_VERSION;
@@ -1295,6 +1306,9 @@ function screenSave() {
   return `<div class="screen-head"><div><h2>Save &amp; settings</h2><p>The game saves itself every few seconds in this browser. Browsers can clear site data, so copy a backup now and then.</p></div></div>
     ${ok ? '' : '<div class="note" style="margin-bottom:12px;color:var(--blood)">This browser is blocking storage, so progress will not survive a reload. Use Export to keep a copy.</div>'}
     <div class="save-cols">
+      <div class="card"><h3>Appearance</h3><p class="muted" style="margin:0">Choose a dark or light look. It is saved with your game.</p>
+        <div class="actions"><button class="btn ${state.theme !== 'light' ? 'primary' : ''}" data-theme="dark" aria-pressed="${state.theme !== 'light'}">Dark</button>
+        <button class="btn ${state.theme === 'light' ? 'primary' : ''}" data-theme="light" aria-pressed="${state.theme === 'light'}">Light</button></div></div>
       <div class="card"><h3>Save</h3><p class="muted" style="margin:0">Last saved <span class="num" id="lastSaved">${new Date(state.savedAt).toLocaleTimeString()}</span></p>
         <div class="actions"><button class="btn primary" id="saveNow">Save now</button></div></div>
       <div class="card"><h3>Export backup</h3><textarea id="exportBox" readonly aria-label="Save code"></textarea>
@@ -1721,7 +1735,9 @@ function screenMerchant() {
   return h;
 }
 
+function applyTheme() { document.documentElement.dataset.theme = state.theme === 'light' ? 'light' : 'dark'; }
 function renderContent() {
+  applyTheme();
   const s = SKILLS.find(x => x.id === screen);
   let h;
   if (state.dungeon) h = screenDungeon();
@@ -1811,6 +1827,7 @@ document.addEventListener('click', e => {
   if (t.id === 'menuBtn') { $('side').classList.add('open'); $('scrim').classList.add('open'); return; }
   if (t.dataset.go) return go(t.dataset.go);
   if ('dgchest' in t.dataset) return dgOpenChest();
+  if (t.dataset.theme) { state.theme = t.dataset.theme; saveGame(); return renderContent(); }
   if (t.dataset.mtab) { merchTab = t.dataset.mtab; sellArm = null; return renderContent(); }
   if (t.dataset.buy) return buyItem(+t.dataset.buy);
   if (t.dataset.sell) {
