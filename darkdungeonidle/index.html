@@ -1,6 +1,7 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <meta charset="utf-8">
 <title>Dark Dungeon Idle</title>
+<meta name="description" content="Dark Dungeon Idle — a dark fantasy idle RPG.">
 <meta name="claude:search" content="Dark Dungeon Idle (DDI), a browser-based dark fantasy idle RPG in early development, inspired by Melvor Idle. Pick a skill, start an activity and it repeats automatically, earning experience and items into a slot-based bank. Dark, ember-lit interface with a skill sidebar, activity progress bar, save export and import.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -257,8 +258,33 @@ textarea { width: 100%; min-height: 110px; background: var(--bg); color: var(--f
 .wnode span { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; }
 .wnode.sel span { border-color: var(--ember); color: var(--ember); }
 .wnode.locked { opacity: .45; }
+/* Mobile safety: keep all game panels within the viewport and allow dense cards to wrap. */
+@media (max-width: 820px) {
+  html, body { width: 100%; min-width: 0; min-height: 100%; overflow-x: hidden; }
+  .app, .main, .content { width: 100%; min-width: 0; max-width: 100%; }
+  .content { padding: 16px max(12px, env(safe-area-inset-right, 0px)) 48px max(12px, env(safe-area-inset-left, 0px)); }
+  .topbar { min-width: 0; gap: 8px; padding-block: 9px; }
+  .status-line { min-width: 0; }
+  .pills { gap: 4px; }
+  .pill { padding: 3px 6px; font-size: 12px; }
+  .grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
+  .screen-head { align-items: flex-start; }
+  .skill-summary { min-width: 0; flex-basis: 100%; }
+  .start { padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); }
+  .start-inner { width: min(100%, 520px); gap: 12px; }
+  .start-logo { max-height: 42vh; object-fit: contain; }
+  .btn.big { min-width: min(145px, 42vw); padding: 12px 18px; }
+}
+@media (max-width: 420px) {
+  .status-line { font-size: 12px; }
+  .status-line span { font-size: 11px; }
+  .screen-head h2 { font-size: 25px; }
+  .card { padding: 11px; }
+  .start-actions { width: 100%; }
+  .start-actions .btn { flex: 1 1 130px; }
+}
 </style>
-
+</head><body>
 <div class="app">
   <aside class="side" id="side" aria-label="Navigation"></aside>
   <div class="scrim" id="scrim"></div>
@@ -867,7 +893,8 @@ function levelFromXp(xp) {
   return 1;
 }
 function skillInfo(id) {
-  const xp = state.skills[id].xp;
+  // Be defensive with saves created before a skill was added or with incomplete browser storage.
+  const xp = Math.max(0, Number(state?.skills?.[id]?.xp) || 0);
   const level = levelFromXp(xp);
   const isMax = level >= MAX_LEVEL;
   const base = XP_TABLE[level], next = isMax ? base : XP_TABLE[level + 1];
@@ -909,7 +936,13 @@ function migrate(s) {
   const fresh = newState();
   const out = Object.assign(fresh, s);
   out.skills = Object.assign(fresh.skills, s.skills || {});
-  for (const k of Object.keys(out.skills)) if (typeof out.skills[k].xp !== 'number') out.skills[k] = { xp: 0 };
+  // Rebuild every current skill entry so null/missing entries from older or partial saves
+  // cannot crash the title screen or the first render on mobile.
+  for (const skill of SKILLS) {
+    const savedSkill = out.skills[skill.id];
+    const xp = Number(savedSkill && savedSkill.xp);
+    out.skills[skill.id] = { xp: Number.isFinite(xp) && xp > 0 ? xp : 0 };
+  }
   out.bank = Object.assign({ capacity: START_BANK_SLOTS, items: [] }, s.bank || {});
   out.bank.items = (out.bank.items || []).filter(e => ITEMS[e.id] && e.qty > 0);
   out.stats = Object.assign({ actionsCompleted: 0 }, s.stats || {});
@@ -2485,11 +2518,22 @@ function showStart(hadSave) {
   $('startPlay').focus();
 }
 function start(data) {
-  const saved = data && data.state ? null : loadGame();
-  state = (data && data.state) ? migrate(data.state) : (saved || newState());
-  render();
-  if (data && data.state) return begin();   // live update while playing: skip the title screen
-  showStart(!!saved);
+  const liveState = !!(data && data.state);
+  const saved = liveState ? null : loadGame();
+  state = liveState ? migrate(data.state) : (saved || newState());
+
+  // Always paint the Continue/New game screen before attempting the main UI render.
+  // If an old or partially written save causes a rendering problem, players still get
+  // a visible recovery path instead of a blank page with only the menu button.
+  if (!liveState) showStart(!!saved);
+  try {
+    render();
+  } catch (err) {
+    console.error('DDI initial render failed:', err);
+    const content = $('content');
+    if (content) content.innerHTML = `<section class="note"><h2>We couldn't load this screen.</h2><p>Your local save has been kept. Try reloading the page. If the problem continues, use Account or your exported save to recover your progress.</p></section>`;
+  }
+  if (liveState) return begin();   // live update while playing: skip the title screen
 }
 window.claude?.hot?.snapshot?.(() => ({ state }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});

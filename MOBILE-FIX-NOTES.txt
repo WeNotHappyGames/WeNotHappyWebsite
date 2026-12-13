@@ -1,0 +1,16 @@
+WeNotHappy mobile repair update
+
+Main website:
+- Rebuilt the phone layout as a dedicated responsive page instead of relying on the old clipped artwork.
+- Restored the studio logo, game navigation, both game cards, and YouTube / Discord / X / Twitch icon row.
+- Used a clean logo crop from the supplied desktop homepage reference and the existing clean game-card crops.
+- Kept the desktop homepage artwork and its existing click targets intact.
+- Social icons are visible. Their destination URLs are still blank in script.js and need the studio's actual profile URLs before they can navigate.
+
+Dark Dungeon Idle:
+- Kept the Continue / New Game title screen and hardened older/partial save migration.
+- Moved the title, metadata, font links, and game stylesheet into the document head so mobile browsers parse the page consistently.
+- Added mobile width/overflow safeguards and responsive sizing for the top bar, skill cards, and title screen.
+- Kept the local save format, localStorage key, save export/import, account integration, game mechanics, and desktop layout.
+
+The package has not been deployed. Replace the repository files with this package and publish through the existing Cloudflare Pages workflow. Test on an actual phone before treating the repair as production-verified.
