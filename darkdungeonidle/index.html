@@ -1448,7 +1448,7 @@ function screenSave() {
         <div class="actions"><button class="btn ${state.theme !== 'light' ? 'primary' : ''}" data-theme="dark" aria-pressed="${state.theme !== 'light'}">Dark</button>
         <button class="btn ${state.theme === 'light' ? 'primary' : ''}" data-theme="light" aria-pressed="${state.theme === 'light'}">Light</button></div></div>
       <div class="card"><h3>Main site</h3><p class="muted" style="margin:0">Your game saves automatically. This opens the main site in a new tab, and this tab stays open.</p>
-        <div class="actions"><a class="btn primary" href="https://www.wenothappy.com" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Return to main site</a></div></div>
+        <div class="actions"><a class="btn primary" href="https://wenothappy.com/" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Return to main site</a></div></div>
       <div class="card"><h3>Save</h3><p class="muted" style="margin:0">Last saved <span class="num" id="lastSaved">${new Date(state.savedAt).toLocaleTimeString()}</span></p>
         <div class="actions"><button class="btn primary" id="saveNow">Save now</button></div></div>
       <div class="card"><h3>Export backup</h3><textarea id="exportBox" readonly aria-label="Save code"></textarea>
