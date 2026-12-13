@@ -828,6 +828,12 @@ function levelFromXp(xp) {
   return 1;
 }
 function skillInfo(id) {
+  // Older saves or live-reload snapshots may not contain every current skill.
+  // Repair the entry before reading XP so one missing skill cannot crash the UI.
+  if (!state.skills || typeof state.skills !== 'object') state.skills = {};
+  if (!state.skills[id] || typeof state.skills[id] !== 'object' || typeof state.skills[id].xp !== 'number') {
+    state.skills[id] = { xp: 0 };
+  }
   const xp = state.skills[id].xp;
   const level = levelFromXp(xp);
   const isMax = level >= MAX_LEVEL;
@@ -867,8 +873,15 @@ function newState() {
 function migrate(s) {
   const fresh = newState();
   const out = Object.assign(fresh, s);
-  out.skills = Object.assign(fresh.skills, s.skills || {});
-  for (const k of Object.keys(out.skills)) if (typeof out.skills[k].xp !== 'number') out.skills[k] = { xp: 0 };
+  out.skills = Object.assign(fresh.skills, s.skills && typeof s.skills === 'object' ? s.skills : {});
+  // Ensure every skill in the current roster exists, including skills added after a save was made.
+  for (const skill of SKILLS) {
+    const entry = out.skills[skill.id];
+    if (!entry || typeof entry !== 'object' || typeof entry.xp !== 'number') out.skills[skill.id] = { xp: 0 };
+  }
+  for (const k of Object.keys(out.skills)) {
+    if (!out.skills[k] || typeof out.skills[k] !== 'object' || typeof out.skills[k].xp !== 'number') out.skills[k] = { xp: 0 };
+  }
   out.bank = Object.assign({ capacity: START_BANK_SLOTS, items: [] }, s.bank || {});
   out.bank.items = (out.bank.items || []).filter(e => ITEMS[e.id] && e.qty > 0);
   out.stats = Object.assign({ actionsCompleted: 0 }, s.stats || {});
