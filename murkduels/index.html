@@ -209,6 +209,12 @@ body{text-shadow:1px 0 rgba(255,40,110,.3),-1px 0 rgba(60,220,255,.25)}
   .cmds .move{min-height:82px;padding:4px!important}
   .cmds .move strong{padding-right:0}
 }
+/* Mobile team/enemy controls stay above the monster roster; the grid is last. */
+@media(max-width:760px){
+  .draft{display:flex!important;flex-direction:column!important;align-items:stretch!important}
+  .draft>aside{order:0!important;width:100%!important}
+  .draft>.gridbox{order:1!important;width:100%!important}
+}
 /* Pause controls live inside the battle stage, not over the browser viewport. */
 #pausebtn{position:absolute!important;z-index:35!important;top:8px!important;right:8px!important}
 #pause{position:absolute!important;inset:0!important;z-index:40!important;display:flex;align-items:flex-start!important;
@@ -1200,6 +1206,8 @@ function chart(){return `<details><summary>Type chart</summary><p class="dim">St
 
 function draft(){
   B=null;gen++;
+  byId('pausebtn').hidden=true;
+  byId('pause').hidden=true;
   document.body.append(byId('pausebtn'),byId('pause'));
   const y=window.scrollY;
   const list=DEX.map((d,i)=>i).filter(i=>!filter||DEX[i].types.includes(filter));
@@ -1247,6 +1255,7 @@ function fight(){
     <div class="log" id="log"></div>${chart()}`;
   const battleStage=$('#stage');
   battleStage.append(byId('pausebtn'),byId('pause'));
+  byId('pausebtn').hidden=false;
   MUSIC.start();
   window.scrollTo(0,0);
   FX.mount($('#stage'),$('#vfx'),scene);
@@ -1351,8 +1360,22 @@ function deck(){
 const byId=id=>document.getElementById(id);
 const toggles=()=>{const music=byId('mute'),sfx=byId('mutefx');music.textContent=MUSIC.muted?'Music off':'Music on';sfx.textContent=MUSIC.sfxMuted?'Sounds off':'Sounds on';music.setAttribute('aria-pressed',String(!MUSIC.muted));sfx.setAttribute('aria-pressed',String(!MUSIC.sfxMuted));};
 function setPause(on){
-  paused=on;byId('pause').hidden=!on;app.inert=on;
-  if(on){toggles();byId('quit').hidden=!byId('stage');byId('resume').focus()}else byId('pausebtn').focus();
+  const pause=byId('pause'),pausebtn=byId('pausebtn'),stage=byId('stage');
+  paused=on;
+  pause.hidden=!on;
+  /* Do not inert #app: the pause dialog is moved inside #stage, which is inside #app.
+     Disable the battle scene and the controls behind the dialog, but leave the
+     pause dialog and its buttons fully interactive. */
+  for(const child of app.children){
+    if(child!==stage) child.inert=on;
+  }
+  if(stage){
+    for(const child of stage.children){
+      if(child!==pause && child!==pausebtn) child.inert=on;
+    }
+  }
+  if(on){toggles();byId('quit').hidden=!stage;byId('resume').focus()}
+  else pausebtn.focus();
 }
 byId('icon-music').src=UI.note;byId('icon-sfx').src=UI.snd;
 byId('pausebtn').onclick=()=>setPause(true);
