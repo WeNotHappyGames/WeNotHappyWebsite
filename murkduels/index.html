@@ -1,4 +1,26 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+/* Mobile battle controls and pause menu: keep all action controls visibly framed. */
+#pause[hidden]{display:none!important}
+@media(max-width:760px){
+  #deck button, #pause button, #pause a, #deck select, .cmds button, .team button:not(.card){
+    border:11px solid transparent!important;border-image:var(--f-btn) 22 fill/11px!important;
+    border-radius:0!important;background:none!important;box-shadow:none!important;
+    color:var(--ink)!important;text-decoration:none;
+  }
+  #deck button:disabled, #pause button:disabled{opacity:.5!important}
+  #deck button.primary, #pause button.primary{
+    border-image-source:var(--f-pink)!important;background:none!important;color:var(--edge)!important;
+  }
+  #pause .panel{border:17px solid transparent!important;border-image:var(--f-frame) 34 fill/17px!important;
+    border-radius:0!important;background:none!important;box-shadow:none!important;
+    padding:12px!important;gap:14px!important}
+  #pause button,#pause a{min-height:42px;padding:8px 12px!important;text-align:center}
+  #pause .row{width:100%}
+  #pause .row button{flex:1;min-width:0}
+  .cmds .move{min-height:82px;padding:8px!important}
+  .cmds .move strong{padding-right:0}
+}
+</style></head><body>
 <title>Murk Duels</title>
 <meta name="claude:search" content="A turn-based monster battle game. Pick a team of four from 96 creatures, each with its own typing and ability, and fight a generated enemy team. Purple pixel art, similar in feel to classic creature battlers.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -93,7 +115,7 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--dim)}
 .log{font-size:13px;line-height:1.35;margin-top:8px}.log:empty{display:none}.log h3{font-size:13px;margin:0 0 4px;opacity:.7}.log div{padding:4px 0;border-top:1px solid rgba(255,255,255,.1)}.log div~div{opacity:.75}.log b{color:#ffb0c8}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;font-size:12px;margin-top:8px}td,th{border:1px solid var(--line);padding:3px 7px;text-align:center}
-@media(max-width:760px){.logo{width:200px}.draft{grid-template-columns:minmax(0,1fr)}.draft>.gridbox{order:0} .draft>aside{position:static;max-height:none;order:1;overflow:visible}.grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}.card .nm{font-size:11px}.hud{padding:5px 7px}.hud .nm{font-size:19px}h1{font-size:38px}.fighter.p0{height:42%;bottom:9%}.fighter.p1{height:36%;top:22%}.pad.p1{top:50%}}
+@media(max-width:760px){.logo{width:200px}.draft{grid-template-columns:minmax(0,1fr)}.draft>aside{position:static;max-height:none;overflow:visible}.grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}.card .nm{font-size:11px}.hud{padding:5px 7px}.hud .nm{font-size:19px}h1{font-size:38px}.fighter.p0{height:42%;bottom:9%}.fighter.p1{height:36%;top:22%}.pad.p1{top:50%}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* ---- slime frames ---- */
@@ -163,6 +185,36 @@ body{text-shadow:1px 0 rgba(255,40,110,.3),-1px 0 rgba(60,220,255,.25)}
 #pause .panel{width:min(340px,100%);display:flex;flex-direction:column;gap:14px;padding:12px;background:#28163a}
 .vol{display:flex;align-items:center;gap:12px}.vol img{width:32px;height:32px;object-fit:contain}
 .vol input{flex:1;min-width:0;accent-color:var(--acc);height:28px}
+
+/* Mobile visual fidelity: keep the original pixel-art frame slices on controls and panels. */
+@media(max-width:760px){
+  .panel,.deckbox,.msg{border:17px solid transparent!important;border-image:var(--f-frame) 34 fill/17px!important;
+    border-radius:0!important;background:none!important;box-shadow:none!important;padding:8px!important}
+  .hud{border:12px solid transparent!important;border-image:var(--f-frame) 34 fill/12px!important;
+    border-radius:0!important;background:none!important;box-shadow:none!important;padding:0 2px!important}
+  button,select{border:11px solid transparent!important;border-image:var(--f-btn) 22 fill/11px!important;
+    border-radius:0!important;background:none!important;box-shadow:none!important;padding:0 6px!important;min-height:42px}
+  .primary,.chipf[aria-pressed=true]{border-image-source:var(--f-pink)!important;background:none!important;color:var(--edge)!important}
+  .move,.team button,.card,.slot{border:11px solid transparent!important;border-image:var(--f-slot) 22 fill/11px!important;
+    border-radius:0!important;background:none!important;box-shadow:none!important}
+  .card,.slot{border-width:8px!important;border-image-width:8px!important}
+  .card.picked,.card.view{border-image-source:var(--f-sel)!important}
+  #pause .panel{width:min(340px,calc(100% - 12px))!important;max-height:calc(100% - 16px);overflow:auto;
+    border:17px solid transparent!important;border-image:var(--f-frame) 34 fill/17px!important;
+    background:none!important;box-shadow:none!important;padding:12px!important}
+  #pause .vol{border:0!important;border-radius:0!important;background:none!important;padding:4px 2px!important}
+  #pause button,#pause a{min-height:42px!important;padding:0 8px!important}
+  #pause .row{width:100%}
+  #pause .row button{flex:1;min-width:0}
+  .cmds .move{min-height:82px;padding:4px!important}
+  .cmds .move strong{padding-right:0}
+}
+/* Pause controls live inside the battle stage, not over the browser viewport. */
+#pausebtn{position:absolute!important;z-index:35!important;top:8px!important;right:8px!important}
+#pause{position:absolute!important;inset:0!important;z-index:40!important;display:flex;align-items:flex-start!important;
+  justify-content:flex-end!important;padding:12px!important;background:rgba(12,6,24,.72)!important}
+#pause[hidden]{display:none!important}
+#pause .panel{width:min(340px,calc(100% - 12px));max-height:calc(100% - 16px);overflow:auto}
 </style>
 <main id="app"></main>
 <button id="pausebtn" aria-label="Pause"><i></i><i></i></button>
@@ -1148,6 +1200,7 @@ function chart(){return `<details><summary>Type chart</summary><p class="dim">St
 
 function draft(){
   B=null;gen++;
+  document.body.append(byId('pausebtn'),byId('pause'));
   const y=window.scrollY;
   const list=DEX.map((d,i)=>i).filter(i=>!filter||DEX[i].types.includes(filter));
   app.innerHTML=`<header><h1><img class="logo" src="${LOGO}" alt="Murk Duels"></h1><p class="dim">Pick 4. Your first pick leads.</p></header>
@@ -1192,6 +1245,8 @@ function fight(){
     <div class="hud p1" id="h1" hidden></div><div class="hud p0" id="h0" hidden></div></div>
     <div class="msg" id="msg" aria-live="polite"></div><div class="deckbox" id="deck"></div>
     <div class="log" id="log"></div>${chart()}`;
+  const battleStage=$('#stage');
+  battleStage.append(byId('pausebtn'),byId('pause'));
   MUSIC.start();
   window.scrollTo(0,0);
   FX.mount($('#stage'),$('#vfx'),scene);
@@ -1294,7 +1349,7 @@ function deck(){
 }
 /* ---------- pause menu ---------- */
 const byId=id=>document.getElementById(id);
-const toggles=()=>{byId('mute').textContent=MUSIC.muted?'Music off':'Music on';byId('mutefx').textContent=MUSIC.sfxMuted?'Sounds off':'Sounds on'};
+const toggles=()=>{const music=byId('mute'),sfx=byId('mutefx');music.textContent=MUSIC.muted?'Music off':'Music on';sfx.textContent=MUSIC.sfxMuted?'Sounds off':'Sounds on';music.setAttribute('aria-pressed',String(!MUSIC.muted));sfx.setAttribute('aria-pressed',String(!MUSIC.sfxMuted));};
 function setPause(on){
   paused=on;byId('pause').hidden=!on;app.inert=on;
   if(on){toggles();byId('quit').hidden=!byId('stage');byId('resume').focus()}else byId('pausebtn').focus();
