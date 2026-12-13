@@ -251,6 +251,31 @@ body{text-shadow:1px 0 rgba(255,40,110,.3),-1px 0 rgba(60,220,255,.25)}
   position:relative;
   z-index:2;
 }
+/* Keep the complete pause menu visible at once; never make the panel scroll. */
+#pause{align-items:center!important;justify-content:center!important;overflow:hidden!important;padding:8px!important}
+#pause .panel{
+  box-sizing:border-box!important;
+  width:min(310px,100%)!important;
+  max-height:100%!important;
+  overflow:hidden!important;
+  gap:clamp(4px,1.1vh,9px)!important;
+  padding:8px!important;
+}
+#pause .panel h2{margin:0!important;line-height:1.15!important;font-size:clamp(18px,3vh,24px)!important}
+#pause .vol{min-height:28px!important;gap:8px!important;padding:0!important}
+#pause .vol img{width:24px!important;height:24px!important}
+#pause .vol input{height:22px!important}
+#pause .row{gap:6px!important;margin:0!important}
+#pause button,#pause a{min-height:34px!important;height:34px!important;box-sizing:border-box!important;padding:0 7px!important;line-height:1!important}
+#pause #resume{min-height:36px!important;height:36px!important;padding:0 8px!important}
+#pause #mainsite{min-height:36px!important;height:36px!important}
+@media(max-height:520px){
+  #pause .panel{gap:3px!important;padding:5px!important}
+  #pause .panel h2{font-size:17px!important}
+  #pause .vol{min-height:22px!important}
+  #pause .vol img{width:20px!important;height:20px!important}
+  #pause button,#pause a,#pause #resume,#pause #mainsite{min-height:30px!important;height:30px!important}
+}
 </style>
 <main id="app"></main>
 <button id="pausebtn" aria-label="Pause"><i></i><i></i></button>
