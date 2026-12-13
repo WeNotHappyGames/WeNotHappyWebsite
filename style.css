@@ -96,7 +96,7 @@ body {
   .mobile-layout {
     display: grid;
     gap: clamp(16px, 4vw, 24px);
-    padding: 24px 16px 42px;
+    padding: 66px 16px 42px;
   }
   .mobile-heading {
     padding: 0 4px 2px;
@@ -155,3 +155,8 @@ body {
 @media (max-width: 700px) {
   body { background-attachment: scroll; }
 }
+
+/* Shared account access */
+.wnh-account-link{position:fixed;z-index:1000;right:22px;top:18px;display:flex;align-items:center;gap:8px;padding:10px 15px;border:1px solid #76516f;border-radius:30px;background:rgba(16,9,20,.94);color:#f1d7e7;text-decoration:none;font:600 12px/1 Arial,sans-serif;letter-spacing:.04em;box-shadow:0 4px 18px #0008;backdrop-filter:blur(8px)}
+.wnh-account-link:hover,.wnh-account-link:focus-visible{background:#45243f;border-color:#d29abb;outline:2px solid #d29abb;outline-offset:2px}
+@media(max-width:620px){.wnh-account-link{top:12px;right:12px;padding:11px 14px;font-size:12px}}
