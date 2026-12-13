@@ -1414,6 +1414,8 @@ function screenSave() {
       <div class="card"><h3>Appearance</h3><p class="muted" style="margin:0">Choose a dark or light look. It is saved with your game.</p>
         <div class="actions"><button class="btn ${state.theme !== 'light' ? 'primary' : ''}" data-theme="dark" aria-pressed="${state.theme !== 'light'}">Dark</button>
         <button class="btn ${state.theme === 'light' ? 'primary' : ''}" data-theme="light" aria-pressed="${state.theme === 'light'}">Light</button></div></div>
+      <div class="card"><h3>WeNotHappy</h3><p class="muted" style="margin:0">Head back to the main WeNotHappy website.</p>
+        <div class="actions"><a class="btn" href="/">Back to website</a></div></div>
       <div class="card"><h3>Save</h3><p class="muted" style="margin:0">Last saved <span class="num" id="lastSaved">${new Date(state.savedAt).toLocaleTimeString()}</span></p>
         <div class="actions"><button class="btn primary" id="saveNow">Save now</button></div></div>
       <div class="card"><h3>Export backup</h3><textarea id="exportBox" readonly aria-label="Save code"></textarea>
