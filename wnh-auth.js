@@ -26,7 +26,8 @@
     }
     if (document.querySelector('.wnh-account-link')) return;
     const a = document.createElement('a');
-    a.className = 'wnh-account-link'; a.href = '/account.html';
+    a.className = 'wnh-account-link';
+    a.href = '/account.html';
     a.innerHTML = '<span aria-hidden="true">♙</span> <span data-wnh-account-label>Log in</span>';
     a.setAttribute('aria-label', 'WeNotHappy account');
     document.body.appendChild(a);
@@ -63,7 +64,9 @@
     }, 2200);
   };
 
-  addAccountLink();
+  // Show the floating login link on the main website homepage only.
+  const pagePath = location.pathname.replace(/\/+$/, '') || '/';
+  if (pagePath === '/' || pagePath === '/index.html') addAccountLink();
   refreshUser().catch(() => {});
   client.auth.onAuthStateChange((_event, session) => {
     window.WNH.user = session?.user || null;
