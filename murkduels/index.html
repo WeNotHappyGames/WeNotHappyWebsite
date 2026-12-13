@@ -221,6 +221,36 @@ body{text-shadow:1px 0 rgba(255,40,110,.3),-1px 0 rgba(60,220,255,.25)}
   justify-content:flex-end!important;padding:12px!important;background:rgba(12,6,24,.72)!important}
 #pause[hidden]{display:none!important}
 #pause .panel{width:min(340px,calc(100% - 12px));max-height:calc(100% - 16px);overflow:auto}
+
+/* Final targeted fixes: keep the fighter HUD floating, and center pause actions. */
+.hud{
+  background:transparent!important;
+  border:0!important;
+  border-image:none!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  padding:0!important;
+}
+.hud .chip{border:0!important;background:transparent!important;padding:0 3px!important}
+#pause #resume{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  text-align:center!important;
+  line-height:1.2!important;
+  padding:8px 12px!important;
+}
+#pause #mainsite{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-height:42px;
+  width:100%;
+  box-sizing:border-box;
+  pointer-events:auto!important;
+  position:relative;
+  z-index:2;
+}
 </style>
 <main id="app"></main>
 <button id="pausebtn" aria-label="Pause"><i></i><i></i></button>
