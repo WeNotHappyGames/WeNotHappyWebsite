@@ -245,6 +245,8 @@ textarea { width: 100%; min-height: 110px; background: var(--bg); color: var(--f
 .dg-foods, .dg-pack { max-width: 560px; margin: 8px auto 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .dg-step { display: flex; align-items: center; gap: 8px; }
 .dg { max-width: 600px; margin: 0 auto; }
+.bank-pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 6px; }
+.bank-pill .sk-ico { width: 20px; height: 20px; }
 @media (max-width: 480px) { .dg-lower { grid-template-columns: 1fr; } .dg-ctrl { justify-self: center; } }
 </style>
 
@@ -298,11 +300,12 @@ const SKILLS = [
   { id: 'herbalism',   name: 'Herbalism',   cat: 'gathering', glyph: 'He', phase: 7, built: true },
   { id: 'hunting',     name: 'Hunting',     cat: 'gathering', glyph: 'Hu', built: true },
   { id: 'cooking',     name: 'Cooking',     cat: 'production', glyph: 'Co', phase: 3, built: true },
+  { id: 'alchemy',     name: 'Alchemy',     cat: 'production', glyph: 'Al', phase: 3, built: true },
   { id: 'tailoring',   name: 'Tailoring',   cat: 'production', glyph: 'Ta', phase: 3, built: true },
   { id: 'smithing',    name: 'Smithing',    cat: 'production', glyph: 'Sm', phase: 3, built: true },
   { id: 'crafting',    name: 'Crafting',    cat: 'production', glyph: 'Cr', phase: 3, built: true },
   { id: 'thieving',    name: 'Thieving',    cat: 'utility', glyph: 'Th', phase: 7 },
-  { id: 'bartering',   name: 'Bartering',   cat: 'utility', glyph: 'Ba', phase: 4 },
+  { id: 'bartering',   name: 'Bartering',   cat: 'utility', glyph: 'Ba', phase: 4, built: true },
   { id: 'melee',       name: 'Melee',       cat: 'combat', glyph: 'Me', phase: 5, built: true },
   { id: 'archery',     name: 'Archery',     cat: 'combat', glyph: 'Ar', phase: 5, built: true },
   { id: 'magic',       name: 'Magic',       cat: 'combat', glyph: 'Ma', phase: 5, built: true },
@@ -709,6 +712,32 @@ const GEM_RING_STATS = { amethyst: { magic: 3 }, garnet: { melee: 3 }, opal: { d
   emerald: { ranged: 6 }, diamond: { def: 10 }, black_opal: { melee: 6, ranged: 6, magic: 6 } };
 for (const [metal, gems] of Object.entries(RINGS)) for (const gem of gems) setGear(`${metal}_${gem}_ring`, 'acc', GEM_RING_STATS[gem]);
 
+/* =====================================================================
+   ALCHEMY DATA. Potions brewed from herbs. Recipes, levels, times, XP, heal amounts and boosts
+   are proposals; edit freely. Healing potions work like food (food bag, dungeon pack).
+   Boost potions last BUFF_SECS and raise power (melee, ranged and magic together) or defence.
+   ===================================================================== */
+const BUFF_SECS = 300;
+const ALCHEMY = [
+  { id: 'minor_healing',   name: 'Minor Healing Potion',    cat: 'Healing', level: 1,  secs: 4,  xp: 10,  heal: 14,  value: 12,  inputs: [['nettle', 2], ['berries', 2]] },
+  { id: 'healing',         name: 'Healing Potion',          cat: 'Healing', level: 20, secs: 5,  xp: 30,  heal: 36,  value: 32,  inputs: [['sage', 2], ['mushrooms', 2]] },
+  { id: 'greater_healing', name: 'Greater Healing Potion',  cat: 'Healing', level: 40, secs: 7,  xp: 60,  heal: 70,  value: 70,  inputs: [['wild_garlic', 2], ['sage', 1], ['foxglove', 1]] },
+  { id: 'superior_healing',name: 'Superior Healing Potion', cat: 'Healing', level: 60, secs: 9,  xp: 105, heal: 120, value: 130, inputs: [['nightshade', 1], ['mandrake_root', 1], ['wild_garlic', 1]] },
+  { id: 'supreme_healing', name: 'Supreme Healing Potion',  cat: 'Healing', level: 80, secs: 11, xp: 170, heal: 200, value: 230, inputs: [['wormwood', 1], ['black_hellebore', 1], ['mandrake_root', 1]] },
+  { id: 'strength_draught',name: 'Strength Draught',        cat: 'Boosts',  level: 10, secs: 5,  xp: 22,  buff: { stat: 'power', amt: 6 },  value: 25,  inputs: [['nettle', 2], ['mushrooms', 2]] },
+  { id: 'stoneskin',       name: 'Stoneskin Tonic',         cat: 'Boosts',  level: 15, secs: 5,  xp: 26,  buff: { stat: 'def', amt: 5 },    value: 25,  inputs: [['mushrooms', 2], ['sage', 1]] },
+  { id: 'might',           name: 'Elixir of Might',         cat: 'Boosts',  level: 35, secs: 7,  xp: 58,  buff: { stat: 'power', amt: 15 }, value: 70,  inputs: [['sage', 2], ['wild_garlic', 1], ['foxglove', 1]] },
+  { id: 'ironhide',        name: 'Ironhide Tonic',          cat: 'Boosts',  level: 45, secs: 8,  xp: 75,  buff: { stat: 'def', amt: 14 },   value: 80,  inputs: [['wild_garlic', 2], ['foxglove', 1]] },
+  { id: 'titan',           name: 'Titan Elixir',            cat: 'Boosts',  level: 65, secs: 10, xp: 125, buff: { stat: 'power', amt: 35 }, value: 160, inputs: [['mandrake_root', 1], ['nightshade', 1], ['wormwood', 1]] },
+  { id: 'bulwark',         name: 'Bulwark Tonic',           cat: 'Boosts',  level: 75, secs: 11, xp: 150, buff: { stat: 'def', amt: 30 },   value: 190, inputs: [['mandrake_root', 1], ['wormwood', 1], ['black_hellebore', 1]] },
+];
+for (const a of ALCHEMY) {
+  const eff = a.heal ? `Restores ${a.heal} health.` : `Raises ${a.buff.stat === 'def' ? 'defence' : 'melee, ranged and magic power'} by ${a.buff.amt} for ${BUFF_SECS / 60} minutes.`;
+  ITEMS[a.id] = { name: a.name, glyph: 'Po', cat: 'Potions', value: a.value, desc: `A brewed potion. ${eff}`, ...(a.heal ? { heal: a.heal } : { buff: { ...a.buff } }) };
+}
+const ALCH_CATS = ['Healing', 'Boosts'];
+let alchCat = 'Healing';
+
 // Every trainable activity is listed here by skill. Each returns the same shape,
 // so the engine never needs skill-specific code.
 const ACTIVITIES = {
@@ -738,6 +767,10 @@ ACTIVITIES.crafting = Object.fromEntries(CRAFTING.map(c => [c.id, {
 // The bow stays in the bank and is not used up.
 const BOW_IDS = TREES.map(t => t.id + '_bow');
 const ownsBow = tier => BOW_IDS.some((id, i) => i >= tier && owned(id) > 0);
+ACTIVITIES.alchemy = Object.fromEntries(ALCHEMY.map(c => [c.id, {
+  id: c.id, skill: 'alchemy', name: c.name, verb: 'Brewing', cat: c.cat, btn: 'Brew', level: c.level, req2: [],
+  inputs: toList(c.inputs), duration: c.secs * 1000, xp: c.xp, rewards: [{ item: c.id, qty: 1 }],
+}]));
 ACTIVITIES.tailoring = Object.fromEntries(TAILORING.map(c => [c.id, {
   id: c.id, skill: 'tailoring', name: c.name, verb: 'Sewing', cat: c.cat, btn: c.btn, level: c.level, req2: [],
   inputs: toList(c.inputs), duration: c.secs * 1000, xp: c.xp, rewards: [{ item: c.out[0], qty: c.out[1] }],
@@ -753,8 +786,22 @@ ACTIVITIES.herbalism = Object.fromEntries(PLANTS.map(pl => [pl.id, {
   id: pl.id, name: pl.name, verb: 'Picking', level: pl.level,
   duration: pl.seconds * 1000, xp: pl.xp, rewards: [{ item: pl.item, qty: 1 }],
 }]));
-const ACTION_LABEL = { woodcutting: 'Chop', mining: 'Mine', herbalism: 'Pick', hunting: 'Hunt' };
+// Bartering: haggle for experience only (nothing is produced), or gain XP by trading at the Merchant.
+const HAGGLE = [
+  { id: 'peddlers',   name: 'Haggle with Peddlers',          level: 1,  seconds: 6,  xp: 8 },
+  { id: 'traders',    name: 'Haggle with Travelling Traders', level: 15, seconds: 8,  xp: 20 },
+  { id: 'stallkeeps', name: 'Haggle with Stallkeepers',      level: 30, seconds: 10, xp: 40 },
+  { id: 'guildmerch', name: 'Haggle with Guild Merchants',   level: 50, seconds: 12, xp: 70 },
+  { id: 'nobles',     name: 'Haggle with Noble Houses',      level: 70, seconds: 14, xp: 110 },
+  { id: 'treasurers', name: 'Haggle with Royal Treasurers',  level: 90, seconds: 16, xp: 170 },
+];
+ACTIVITIES.bartering = Object.fromEntries(HAGGLE.map(h => [h.id, {
+  id: h.id, name: h.name, verb: 'Haggling', level: h.level, duration: h.seconds * 1000, xp: h.xp, rewards: [],
+}]));
+const ACTION_LABEL = { woodcutting: 'Chop', mining: 'Mine', herbalism: 'Pick', hunting: 'Hunt', bartering: 'Haggle' };
 const SKILL_BLURB = {
+  bartering: 'Better Bartering means better Merchant prices: items sell for more and shop goods cost less. Train it by haggling here, or by buying and selling at the Merchant.',
+  alchemy: 'Brew herbs into potions. Healing potions work like food and can go in your food bag. Boost potions raise your power or defence for a few minutes. Recipes repeat until you stop or run out of herbs.',
   tailoring: 'Weave cloth, tan hides into leather, and sew armour and robes. Recipes repeat until you stop or run out of materials.',
   crafting: 'Make bows and arrows, cut gems and set them into rings. Recipes repeat until you stop or run out of materials.',
   hunting: 'Choose an animal to hunt. Each one needs a Hunting level, an Archery level and a bow of the right tier in your bank (it is not used up). You always get raw meat, and sometimes a hide or feather. Archery cannot be trained until combat is built, so only the early animals open up for now.',
@@ -771,7 +818,9 @@ const SKILL_BLURB = {
 // Classic idle-RPG curve. Level cap is 100 (changed from 99 at the player's request).
 const XP_TABLE = (() => {
   const t = [0, 0]; let pts = 0;
-  for (let l = 1; l < MAX_LEVEL; l++) { pts += Math.floor(l + 300 * Math.pow(2, l / 7)); t[l + 1] = Math.floor(pts / 4); }
+  // XP_SLOWDOWN makes later levels cost more on top of the base curve: early levels barely change, level 99 to 100 costs about 4x as much as before. Raise it for a longer grind.
+  const XP_SLOWDOWN = 3;
+  for (let l = 1; l < MAX_LEVEL; l++) { pts += Math.floor((l + 300 * Math.pow(2, l / 7)) * (1 + XP_SLOWDOWN * Math.pow(l / MAX_LEVEL, 2))); t[l + 1] = Math.floor(pts / 4); }
   return t;
 })();
 function levelFromXp(xp) {
@@ -805,6 +854,9 @@ function newState() {
     skills: Object.fromEntries(SKILLS.map(s => [s.id, { xp: 0 }])),
     bank: { capacity: START_BANK_SLOTS, items: [] },   // items: [{ id, qty }]; one entry = one slot
     activity: null,                                    // { skill, action, startedAt }
+    buff: null,                                        // active potion boost { item, stat, amt, until }
+    foodBag: { slots: [], eatAt: 50 },                 // equipped food for Fight
+    fight: null,                                       // current auto-fight, if any
     theme: 'dark',                                     // 'dark' or 'light'
     dungeon: null,                                     // the current dungeon run, if any
     stats: { actionsCompleted: 0 },
@@ -827,6 +879,13 @@ function migrate(s) {
   out.cookFuel = s.cookFuel === 'log' ? 'log' : 'charcoal';
   out.cookLog = TREES.some(t => t.item === s.cookLog) ? s.cookLog : 'pine_log';
   if (out.activity && !getAction(out.activity.skill, out.activity.action)) out.activity = null;
+  out.foodBag = { slots: [], eatAt: EAT_CHOICES.includes(s.foodBag?.eatAt) ? s.foodBag.eatAt : 50 };
+  for (const x of (s.foodBag?.slots || [])) if (ITEMS[x.item]?.heal > 0 && x.qty > 0 && out.foodBag.slots.length < BAG_SLOTS) out.foodBag.slots.push({ item: x.item, qty: Math.floor(x.qty) });
+  const fe = s.fight && FIGHT_ENEMIES.find(x => x.id === s.fight.enemy);
+  out.fight = fe ? { enemy: fe.id, php: Math.min(+s.fight.php || 1, 100000), ehp: Math.min(+s.fight.ehp || fe.hp, fe.hp), pNext: +s.fight.pNext || Date.now(), eNext: +s.fight.eNext || Date.now(), kills: +s.fight.kills || 0, log: [] } : null;
+  if (out.fight && out.activity) out.activity = null;
+  if (out.dungeon) out.fight = null;
+  out.buff = s.buff && ITEMS[s.buff.item]?.buff && s.buff.until > Date.now() ? { item: s.buff.item, stat: s.buff.stat, amt: +s.buff.amt, until: +s.buff.until } : null;
   out.theme = s.theme === 'light' ? 'light' : 'dark';
   if (!s.dungeon || !DUNGEONS.some(x => x.id === s.dungeon.id)) out.dungeon = null;
   if (out.dungeon) out.activity = null;
@@ -904,6 +963,8 @@ function dur(a, skill) { return a.duration * (1 - toolSpeed(TOOL_SLOT[skill]) / 
 function equippedStats() {
   const t = { melee: 0, ranged: 0, magic: 0, def: 0 };
   for (const id of Object.values(state.equipment)) for (const [k, v] of Object.entries(ITEMS[id]?.stats || {})) if (k in t) t[k] += v;
+  const b = state.buff;
+  if (b && b.until > Date.now()) { if (b.stat === 'def') t.def += b.amt; else { t.melee += b.amt; t.ranged += b.amt; t.magic += b.amt; } }
   return t;
 }
 function slotFor(id) {
@@ -975,9 +1036,11 @@ function startActivity(skill, action) {
   if (!hasInputs(need)) return toast('You do not have the materials for that.', 'warn');
   if (!canReceive(a.rewards, need)) return toast('Your bank is full. Free a slot first.', 'warn');
   state.activity = act;   // replaces any current activity
+  state.fight = null;
   saveGame(); render();
 }
 function stopActivity(reason) {
+  if (state.fight && !state.activity) return stopFight();
   if (!state.activity) return;
   state.activity = null;          // partial progress is discarded, no partial XP
   if (reason) toast(reason, 'warn');
@@ -1034,14 +1097,16 @@ function processUntil(t, log) {
 // and are capped at 12 hours.
 function advance(now) {
   const gap = now - (state.lastSeen || now);
-  const log = gap > 60000 && state.activity ? { gap, actions: 0, xp: {}, items: {}, used: {}, levels: {}, capped: false, start: snapshotStats() } : null;
+  const log = gap > 60000 && (state.activity || state.fight) ? { gap, actions: 0, xp: {}, items: {}, used: {}, levels: {}, capped: false, start: snapshotStats() } : null;
   let target = now;
   if (gap > MAX_OFFLINE_MS) { target = state.lastSeen + MAX_OFFLINE_MS; if (log) log.capped = true; }
-  const hadActivity = !!state.activity;
+  const hadActivity = !!(state.activity || state.fight);
   processUntil(target, log);
+  fightUntil(target, log);
   if (target < now && state.activity) state.activity.startedAt = now;
+  if (target < now && state.fight) { state.fight.pNext = now + 1000; state.fight.eNext = now + 1000; }
   state.lastSeen = now;
-  if (log && (log.actions > 0 || log.stopReason)) showSummary(log);
+  if (log && (log.actions > 0 || log.stopReason || log.lostGold)) showSummary(log);
   return hadActivity;
 }
 
@@ -1073,6 +1138,7 @@ function renderSide() {
     ${item('bank', `Bank <span class="lvl num">${bankUsed()} / ${state.bank.capacity}</span>`, 'Bk', 'c-general')}
     ${item('merchant', 'Merchant', 'Mc', 'c-general')}
     ${item('dungeons', 'Dungeons', 'Du', 'c-combat')}
+    ${item('fight', `Fight${state.fight ? ' <span class="running" title="Active"></span>' : ''}`, 'Fi', 'c-combat')}
     ${item('world', 'World', 'Wo', 'c-general', 'planned')}
     ${item('skills', 'All skills', 'Sk', 'c-general')}</div>`;
   for (const [cat, label] of CATEGORIES) {
@@ -1091,7 +1157,10 @@ function renderSide() {
 
 function renderTop() {
   const act = state.activity;
-  if (act) {
+  if (state.fight) {
+    const en = FIGHT_ENEMIES.find(x => x.id === state.fight.enemy);
+    $('status').innerHTML = `<div class="status-line"><b>Fighting ${en.name}</b><span class="num" id="topTime"></span></div><div class="bar"><i id="topBar"></i></div>`;
+  } else if (act) {
     const a = getAction(act.skill, act.action);
     $('status').innerHTML = `<div class="status-line"><b>${a.verb} ${a.name}</b><span class="num" id="topTime"></span></div>
       <div class="bar"><i id="topBar"></i></div>`;
@@ -1099,8 +1168,8 @@ function renderTop() {
     $('status').innerHTML = `<div class="status-line"><b>Idle</b><span>Pick an activity to begin</span></div><div class="bar"><i></i></div>`;
   }
   $('pills').innerHTML = `<span class="pill gold num hide-sm">${fmt(state.gold)} gp</span>
-    <span class="pill num ${bankFull() ? 'full' : ''}" title="Bank slots">${bankUsed()}/${state.bank.capacity}</span>
-    ${act ? '<button class="btn" data-stop>Stop</button>' : ''}`;
+    <button class="pill num bank-pill ${bankFull() ? 'full' : ''}" data-go="bank" title="Bank: ${bankUsed()} of ${state.bank.capacity} slots used" aria-label="Bank, ${state.bank.capacity - bankUsed()} slots left"><img class="sk-ico" src="${ICONS.bank}" alt="" width="20" height="20">${state.bank.capacity - bankUsed()} left</button>
+    ${act || state.fight ? '<button class="btn" data-stop>Stop</button>' : ''}`;
 }
 
 function skillHeader(id, blurb) {
@@ -1127,7 +1196,7 @@ function screenGathering(skill) {
     const needBow = a.bowTier != null && !ownsBow(a.bowTier);
     const bowName = a.bowTier != null ? ITEMS[BOW_IDS[a.bowTier]].name : '';
     const active = act && act.skill === skill && act.action === a.id;
-    const yields = a.isGemNode ? `Gem, ${pct(a.gemChance)} chance` : ITEMS[a.rewards[0].item].name;
+    const yields = a.isGemNode ? `Gem, ${pct(a.gemChance)} chance` : a.rewards[0] ? ITEMS[a.rewards[0].item].name : 'Experience only';
     const bonus = !a.isGemNode && a.gemChance ? `<dt>Bonus gem</dt><dd>${pct(a.gemChance)}</dd>` : '';
     const table = a.isGemNode ? `<details class="gemtable"><summary>Gem rarity</summary><dl class="stats num">${
       GEM_TABLE.map(g => `<dt>${ITEMS[g.item].name.replace('Rough ', '')}</dt><dd>${g.weight}%</dd>`).join('')}</dl></details>` : '';
@@ -1166,7 +1235,7 @@ function recipeCard(a) {
   else btn = `<button class="btn primary" data-start="${skillOf(a)}:${a.id}">${a.btn ? a.btn : a.skill === 'crafting' ? 'Craft' : a.skill === 'cooking' ? 'Cook' : a.tab === 'forging' ? 'Forge' : a.id === 'charcoal' ? 'Burn' : 'Smelt'}</button>`;
   return `<div class="card ${active ? 'active' : ''} ${unlocked ? '' : 'locked'}">
     <div><div class="req">${reqText(a)}</div><h3>${a.name}</h3></div>
-    <dl class="stats num"><dt>Time</dt><dd>${secs(a.duration)}</dd><dt>XP</dt><dd>${a.xp}</dd><dt>Makes</dt><dd>${out.qty}× ${ITEMS[out.item].name}</dd>${ITEMS[out.item].heal ? `<dt>Heals</dt><dd>${ITEMS[out.item].heal} HP</dd>` : ''}</dl>
+    <dl class="stats num"><dt>Time</dt><dd>${secs(a.duration)}</dd><dt>XP</dt><dd>${a.xp}</dd><dt>Makes</dt><dd>${out.qty}× ${ITEMS[out.item].name}</dd>${ITEMS[out.item].heal ? `<dt>Heals</dt><dd>${ITEMS[out.item].heal} HP</dd>` : ''}${ITEMS[out.item].buff ? `<dt>Boost</dt><dd>+${ITEMS[out.item].buff.amt} ${ITEMS[out.item].buff.stat === 'def' ? 'defence' : 'power'}, ${BUFF_SECS / 60} min</dd>` : ''}</dl>
     ${a.anyLog ? `<select class="textin" id="charcoalLog" aria-label="Log to burn">${TREES.map(t => `<option value="${t.item}" ${state.charcoalLog === t.item ? 'selected' : ''}>${ITEMS[t.item].name} (${fmt(owned(t.item))} owned)</option>`).join('')}</select>` : ''}
     ${matList(need)}
     ${a.note ? `<div class="muted" style="font-size:13px">${a.note}</div>` : ''}
@@ -1210,6 +1279,12 @@ function screenCooking() {
   return h;
 }
 
+function screenAlchemy() {
+  let h = skillHeader('alchemy', SKILL_BLURB.alchemy + ' Recipes, XP and times are balancing proposals.');
+  h += `<div class="tabs">${ALCH_CATS.map(c => `<button class="tab" data-alchcat="${c}" aria-selected="${alchCat === c}">${c}</button>`).join('')}</div>`;
+  const list = Object.values(ACTIVITIES.alchemy).filter(r => r.cat === alchCat).sort((x, y) => x.level - y.level);
+  return h + `<div class="grid">${list.map(recipeCard).join('')}</div>`;
+}
 function screenCrafting() {
   let h = skillHeader('crafting', SKILL_BLURB.crafting + ' Recipes, XP and times are balancing proposals.');
   h += `<div class="tabs">${CRAFT_CATS.map(c => `<button class="tab" data-craftcat="${c}" aria-selected="${craftCat === c}">${c}</button>`).join('')}</div>`;
@@ -1233,9 +1308,26 @@ function screenPlanned(title, phase, text) {
     <div class="note">Not built yet. This is planned for <b>Phase ${phase}</b> of the roadmap. Your level and progress for it are already tracked in your save.</div>`;
 }
 
+// Bank upgrades: each adds 10 slots. Prices 75, 100, 150, 250, then each is 1.5x the last. Placeholders.
+const BANK_UPGRADE_SLOTS = 10, BANK_PRICES = [75, 100, 150, 250];
+function bankUpgradeCost() {
+  const n = Math.max(0, Math.round((state.bank.capacity - START_BANK_SLOTS) / BANK_UPGRADE_SLOTS));
+  let c = BANK_PRICES[Math.min(n, BANK_PRICES.length - 1)];
+  for (let i = BANK_PRICES.length; i <= n; i++) c = Math.round(c * 1.5 / 5) * 5;
+  return c;
+}
+function buyBankUpgrade() {
+  const c = bankUpgradeCost();
+  if (state.gold < c) return toast('You do not have enough gold.', 'warn');
+  state.gold -= c; state.bank.capacity += BANK_UPGRADE_SLOTS;
+  saveGame(); render(); toast(`Bank expanded by ${BANK_UPGRADE_SLOTS} slots.`);
+}
 function screenBank() {
   let h = `<div class="screen-head"><div><h2>Bank</h2><p>Each different item takes one slot; identical items stack. When every slot is full, activities stop instead of throwing items away.</p></div>
     <span class="pill num ${bankFull() ? 'full' : ''}">${bankUsed()} / ${state.bank.capacity} slots</span></div>`;
+  const cost = bankUpgradeCost();
+  h += `<div class="card" style="margin-bottom:14px"><h3>Expand bank</h3><p class="muted" style="margin:0">Add ${BANK_UPGRADE_SLOTS} slots (${state.bank.capacity} → ${state.bank.capacity + BANK_UPGRADE_SLOTS}). Each upgrade costs more than the last.</p>
+    <div class="actions" style="align-items:center"><button class="btn ${state.gold >= cost ? 'primary' : ''}" data-bankup ${state.gold >= cost ? '' : 'disabled'}>Expand for ${fmt(cost)} gp</button><span class="muted num">You have ${fmt(state.gold)} gp</span></div></div>`;
   h += `<div class="bank-grid">`;
   state.bank.items.forEach((e, i) => {
     const it = ITEMS[e.id];
@@ -1249,7 +1341,7 @@ function screenBank() {
   if (sel) {
     const it = ITEMS[sel.id];
     h += `<div class="card inspect"><div class="req">${it.cat}</div><h3>${it.name}</h3><p style="margin:0">${it.desc}</p>
-      <dl class="stats num"><dt>Quantity</dt><dd>${fmt(sel.qty)}</dd><dt>Sell value (placeholder)</dt><dd>${it.value} gp each</dd>${statRows(it.stats)}</dl>${it.slot ? `<div class="actions"><button class="btn primary" data-equip="${sel.id}">Equip</button></div>` : ''}
+      <dl class="stats num"><dt>Quantity</dt><dd>${fmt(sel.qty)}</dd><dt>Merchant pays</dt><dd>${sellPrice(sel.id)} gp each</dd>${statRows(it.stats)}</dl>${it.slot ? `<div class="actions"><button class="btn primary" data-equip="${sel.id}">Equip</button></div>` : ''}
       <p class="muted" style="margin:0;font-size:14px">Sell items at the Merchant.</p></div>`;
   } else if (bankUsed()) {
     h += `<p class="muted">Tap an item to inspect it.</p>`;
@@ -1491,6 +1583,13 @@ function dgEat(item) {
   if (d.fight) dgEnemyTurn();
   dgRefresh();
 }
+function dgDrink(item) {
+  const d = state.dungeon, e = d && (d.pots || []).find(x => x.item === item && x.qty > 0);
+  if (!e || d.over) return;
+  e.qty--; applyBuff(item); dlog(`You drink ${ITEMS[item].name}.`);
+  if (d.fight) dgEnemyTurn();
+  dgRefresh();
+}
 function dgFlee() {
   const d = state.dungeon;
   if (!d || !d.fight || d.over) return;
@@ -1504,6 +1603,7 @@ function applyRun(d) {
   const res = { gold: d.gold, got: {}, left: {}, food: {}, foodLeft: {} };
   state.gold += d.gold;
   for (const [id, q] of Object.entries(d.loot)) { if (canReceive([{ item: id, qty: q }])) { addItem(id, q); res.got[id] = q; } else res.left[id] = q; }
+  for (const x of (d.pots || [])) if (x.qty > 0) { if (canReceive([{ item: x.item, qty: x.qty }])) { addItem(x.item, x.qty); res.food[x.item] = x.qty; } else res.foodLeft[x.item] = x.qty; }
   for (const x of d.food) if (x.qty > 0) { if (canReceive([{ item: x.item, qty: x.qty }])) { addItem(x.item, x.qty); res.food[x.item] = x.qty; } else res.foodLeft[x.item] = x.qty; }
   d.result = res; d.over = 'left';
 }
@@ -1526,11 +1626,12 @@ function dgEnter() {
   const dg = DUNGEONS.find(x => x.id === dgPick.id);
   if (combatLevel() < dg.need) return toast('Your combat level is too low.', 'warn');
   const food = Object.entries(dgPick.food).filter(([, q]) => q > 0).map(([item, qty]) => ({ item, qty }));
-  for (const x of food) if (owned(x.item) < x.qty) return toast('You no longer have that food.', 'warn');
-  for (const x of food) removeItem(x.item, x.qty);
-  state.activity = null;
+  const pots = Object.entries(dgPick.pots).filter(([, q]) => q > 0).map(([item, qty]) => ({ item, qty }));
+  for (const x of food.concat(pots)) if (owned(x.item) < x.qty) return toast('You no longer have that item.', 'warn');
+  for (const x of food.concat(pots)) removeItem(x.item, x.qty);
+  state.activity = null; state.fight = null;
   const hp = maxHpNow();
-  state.dungeon = Object.assign({ id: dg.id, floor: 1, hp, maxHp: hp, food, loot: {}, gold: 0, over: null, log: [`You step into ${dg.name}.`] }, genFloor(dg, 1));
+  state.dungeon = Object.assign({ id: dg.id, floor: 1, hp, maxHp: hp, food, pots, loot: {}, gold: 0, over: null, log: [`You step into ${dg.name}.`] }, genFloor(dg, 1));
   dgPick = null; dgLeaveArmed = false; saveGame(); render();
 }
 
@@ -1627,6 +1728,8 @@ function screenDungeon() {
   }
   const f = d.fight, style = combatStyle(), arrows = ARROWS.reduce((s, a) => s + owned(a), 0);
   const foodN = d.food.reduce((s, x) => s + x.qty, 0), foodMax = d.food.reduce((s, x) => s + x.qty, 0) + 0;
+  const potN = (d.pots || []).reduce((s, x) => s + x.qty, 0);
+  const drinks = (d.pots || []).filter(x => x.qty > 0).map(x => `<button class="btn" data-dgdrink="${x.item}">${ITEMS[x.item].name} ×${x.qty} <span class="muted">+${ITEMS[x.item].buff.amt} ${ITEMS[x.item].buff.stat === 'def' ? 'def' : 'power'}</span></button>`).join('');
   const foods = d.food.filter(x => x.qty > 0).map(x => `<button class="btn" data-dgeat="${x.item}">${ITEMS[x.item].name} ×${x.qty} <span class="muted">+${ITEMS[x.item].heal}</span></button>`).join('');
   const log = d.log.slice(-4).reverse().map((l, i) => `<div class="${i ? 'muted' : ''}">${l}</div>`).join('');
   const atkLabel = style === 'ranged' ? `Shoot <span class="muted">${arrows} arrows</span>` : style === 'magic' ? 'Cast <span class="muted">no spells yet</span>' : 'Attack';
@@ -1645,9 +1748,10 @@ function screenDungeon() {
     <div class="dg-status">
       <div><span class="muted">HP</span> <b class="num">${d.hp} / ${d.maxHp}</b><div class="bar"><i style="width:${(d.hp / d.maxHp * 100).toFixed(0)}%;background:var(--blood)"></i></div></div>
       <div><span class="muted">Food</span> <b class="num">${foodN}</b><div class="bar"><i style="width:${Math.min(100, foodN * 20)}%;background:var(--gold)"></i></div></div>
-      <div><span class="muted">Potions</span> <b class="num">0</b><div class="bar"><i style="width:0"></i></div></div></div>
+      <div><span class="muted">Potions</span> <b class="num">${potN}</b><div class="bar"><i style="width:${Math.min(100, potN * 33)}%;background:var(--arcane)"></i></div></div></div>
     <div class="dg-lower"><div class="dg-log">${log}</div><div class="dg-ctrl">${ctrl}</div></div>
     ${foods ? `<div class="dg-foods"><span class="muted">Eat</span>${foods}</div>` : ''}
+    ${drinks ? `<div class="dg-foods"><span class="muted">Drink</span>${drinks}</div>` : ''}
     <p class="muted" style="font-size:13px;margin:8px 0 0">Run loot: ${fmt(d.gold)} gold${Object.keys(d.loot).length ? ', ' + Object.entries(d.loot).map(([k, v]) => `${v}× ${ITEMS[k].name}`).join(', ') : ''}</p>
   </div>`;
 }
@@ -1670,13 +1774,15 @@ function screenDungeons() {
       <div class="muted" style="font-size:14px">Weapon style: <b style="color:var(--fg)">${{ melee: 'Melee', ranged: 'Archery (uses arrows from your bank)', magic: 'Magic (no spells yet)' }[style]}</b>${state.equipment.main ? '' : ' (no weapon equipped, so you fight bare-handed)'}</div>
       ${foods.length ? foods.map(e => `<div class="dg-pack"><span>${ITEMS[e.id].name} <span class="muted">+${ITEMS[e.id].heal} HP, ${fmt(e.qty)} owned</span></span>
         <span class="dg-step"><button class="btn" data-dgfood="${e.id}:-1">−</button><b class="num">${dgPick.food[e.id] || 0}</b><button class="btn" data-dgfood="${e.id}:1">+</button></span></div>`).join('') : '<p class="muted" style="margin:0">You have no food. You can still go in, but you will not be able to heal.</p>'}
+      ${(() => { const bp = state.bank.items.filter(e => ITEMS[e.id].buff); return bp.length ? `<h3 class="sum-h">Boost potions (up to 3)</h3>` + bp.map(e => `<div class="dg-pack"><span>${ITEMS[e.id].name} <span class="muted">+${ITEMS[e.id].buff.amt} ${ITEMS[e.id].buff.stat === 'def' ? 'defence' : 'power'}, ${fmt(e.qty)} owned</span></span>
+        <span class="dg-step"><button class="btn" data-dgpot="${e.id}:-1">−</button><b class="num">${dgPick.pots[e.id] || 0}</b><button class="btn" data-dgpot="${e.id}:1">+</button></span></div>`).join('') : ''; })()}
       <div class="actions"><button class="btn primary" data-dgenter>Enter (${total} / 5 food)</button><button class="btn" data-dgcancel>Cancel</button></div></div>`;
   }
   return h;
 }
 function screenCombatSkill(s) {
   const i = skillInfo(s.id);
-  return skillHeader(s.id, `Trained in dungeons. ${s.id === 'melee' ? 'Fight with a sword or dagger.' : s.id === 'archery' ? 'Fight with a bow and arrows. Archery also lets you hunt bigger animals.' : 'Spells are not built yet, so Magic cannot be trained.'}`)
+  return skillHeader(s.id, `Trained in Dungeons and Fight. ${s.id === 'melee' ? 'Fight with a sword or dagger.' : s.id === 'archery' ? 'Fight with a bow and arrows. Archery also lets you hunt bigger animals.' : 'Spells are not built yet, so Magic cannot be trained.'}`)
     + `<div class="note">Level ${i.level}. Open <b>Dungeons</b> to train.</div>`;
 }
 
@@ -1694,14 +1800,23 @@ const SHOP = [
   { cat: 'Tools', item: 'copper_hatchet', qty: 1 },
 ];
 const BUY_MULT = 3;
-const buyPrice = e => Math.max(2, Math.round(ITEMS[e.item].value * BUY_MULT)) * e.qty;
+const sellBonus = () => Math.min(0.5, skillInfo('bartering').level * 0.005);   // +0.5% per level, up to +50%
+const buyDiscount = () => Math.min(0.3, skillInfo('bartering').level * 0.003);  // -0.3% per level, up to -30%
+const sellPrice = id => Math.max(1, Math.round(ITEMS[id].value * (1 + sellBonus())));
+const buyPrice = e => Math.max(2, Math.round(ITEMS[e.item].value * BUY_MULT * (1 - buyDiscount()))) * e.qty;
+function tradeXp(gold) {
+  const xp = Math.max(1, Math.floor(gold / 10)), before = skillInfo('bartering').level;
+  state.skills.bartering.xp += xp;
+  const after = skillInfo('bartering').level;
+  if (after > before) toast(`Bartering level ${after}`, 'level');
+}
 let merchTab = 'sell', sellArm = null;
 
 function sellItem(id, qty) {
   const have = owned(id), n = qty === 'all' ? have : Math.min(have, +qty);
   if (!n) return;
-  const gp = ITEMS[id].value * n;
-  removeItem(id, n); state.gold += gp;
+  const gp = sellPrice(id) * n;
+  removeItem(id, n); state.gold += gp; tradeXp(gp);
   sellArm = null; saveGame(); renderTop(); renderSide(); renderContent();
   toast(`Sold ${fmt(n)} × ${ITEMS[id].name} for ${fmt(gp)} gold.`);
 }
@@ -1709,21 +1824,21 @@ function buyItem(i) {
   const e = SHOP[i], price = buyPrice(e);
   if (state.gold < price) return toast('You do not have enough gold.', 'warn');
   if (!canReceive([{ item: e.item, qty: e.qty }])) return toast('Your bank is full. Sell something first.', 'warn');
-  state.gold -= price; addItem(e.item, e.qty);
+  state.gold -= price; addItem(e.item, e.qty); tradeXp(price);
   saveGame(); renderTop(); renderSide(); renderContent();
   toast(`Bought ${e.qty} × ${ITEMS[e.item].name}.`);
 }
 function screenMerchant() {
-  let h = `<div class="screen-head"><div><h2>Merchant</h2><p>Sell what you gather and buy basic supplies. Prices are placeholders.</p></div>
+  let h = `<div class="screen-head"><div><h2>Merchant</h2><p>Sell what you gather and buy basic supplies. Your Bartering level (${skillInfo('bartering').level}) gives <b>+${(sellBonus() * 100).toFixed(1).replace('.0', '')}%</b> on sales and <b>−${(buyDiscount() * 100).toFixed(1).replace('.0', '')}%</b> on purchases. Trading earns Bartering XP. Prices are placeholders.</p></div>
     <div class="skill-summary"><div class="row"><span>Your gold</span></div><div class="big num" style="color:var(--gold)">${fmt(state.gold)} gp</div></div></div>
     <div class="tabs"><button class="btn ${merchTab === 'sell' ? 'primary' : ''}" data-mtab="sell">Sell</button><button class="btn ${merchTab === 'buy' ? 'primary' : ''}" data-mtab="buy">Buy</button></div>`;
   if (merchTab === 'sell') {
     const rows = state.bank.items.filter(e => ITEMS[e.id].value > 0);
     h += rows.length ? `<div class="card" style="margin-top:12px">` + rows.map(e => {
       const it = ITEMS[e.id], armed = sellArm === e.id;
-      return `<div class="dg-pack"><span><b>${it.name}</b> <span class="muted num">×${fmt(e.qty)} · ${it.value} gp each</span></span>
+      return `<div class="dg-pack"><span><b>${it.name}</b> <span class="muted num">×${fmt(e.qty)} · ${sellPrice(e.id)} gp each</span></span>
         <span class="dg-step"><button class="btn" data-sell="${e.id}:1">Sell 1</button>
-        <button class="btn ${armed ? 'danger' : ''}" data-sell="${e.id}:all">${armed ? 'Tap again: ' + fmt(it.value * e.qty) + ' gp' : 'Sell all'}</button></span></div>`;
+        <button class="btn ${armed ? 'danger' : ''}" data-sell="${e.id}:all">${armed ? 'Tap again: ' + fmt(sellPrice(e.id) * e.qty) + ' gp' : 'Sell all'}</button></span></div>`;
     }).join('') + `</div>` : `<p class="muted">Your bank has nothing to sell.</p>`;
   } else {
     h += `<div class="grid" style="margin-top:12px">` + SHOP.map((e, i) => {
@@ -1736,17 +1851,224 @@ function screenMerchant() {
 }
 
 function applyTheme() { document.documentElement.dataset.theme = state.theme === 'light' ? 'light' : 'dark'; }
+/* =====================================================================
+   FIGHT: automatic combat. Runs like any other activity, including while you are away.
+   Your weapon sets the style and the attack speed. The food bag heals you at a set health %.
+   All numbers are placeholders.
+   ===================================================================== */
+for (const id of Object.keys(ITEMS)) {
+  if (!ITEMS[id].slot) continue;
+  if (id.endsWith('_dagger')) ITEMS[id].aspd = 2000;
+  else if (id.endsWith('_sword')) ITEMS[id].aspd = 2600;
+  else if (id.endsWith('_bow')) ITEMS[id].aspd = 3000;
+}
+const UNARMED_SPEED = 3000, BAG_SLOTS = 3, DEATH_LOSS = 0.05, EAT_CHOICES = [25, 40, 50, 60, 75];
+const FIGHT_ENEMIES = [
+  { id: 'rat',      name: 'Crypt Rat',     need: 3,   hp: 8,    atk: [1, 3],    speed: 2400, xp: 6,    gold: [1, 4],     drops: [['bone_shard', 0.3]] },
+  { id: 'skeleton', name: 'Skeleton',      need: 8,   hp: 16,   atk: [2, 5],    speed: 2600, xp: 12,   gold: [3, 8],     drops: [['bone_shard', 0.5], ['coal', 0.1]] },
+  { id: 'ghoul',    name: 'Ghoul',         need: 15,  hp: 28,   atk: [3, 7],    speed: 2600, xp: 20,   gold: [5, 12],    drops: [['grave_dust', 0.25], ['bone_shard', 0.4]] },
+  { id: 'knight',   name: 'Bone Knight',   need: 25,  hp: 45,   atk: [5, 10],   speed: 2800, xp: 34,   gold: [9, 20],    drops: [['coal', 0.25], ['silver_ore', 0.1]] },
+  { id: 'wraith',   name: 'Wraith',        need: 40,  hp: 70,   atk: [8, 15],   speed: 2600, xp: 55,   gold: [15, 32],   drops: [['grave_dust', 0.4], ['rough_amethyst', 0.06]] },
+  { id: 'cursed',   name: 'Cursed Knight', need: 60,  hp: 110,  atk: [12, 22],  speed: 3000, xp: 90,   gold: [28, 55],   drops: [['silver_ore', 0.2], ['rough_garnet', 0.06]] },
+  { id: 'giant',    name: 'Hollow Giant',  need: 85,  hp: 170,  atk: [18, 32],  speed: 3400, xp: 140,  gold: [45, 90],   drops: [['coal', 0.3], ['grave_dust', 0.3]] },
+  { id: 'lord',     name: 'Grave Lord',    need: 120, hp: 260,  atk: [26, 46],  speed: 3200, xp: 220,  gold: [75, 150],  drops: [['grave_dust', 0.5], ['silver_ore', 0.3]] },
+  { id: 'dragon',   name: 'Bone Dragon',   need: 170, hp: 420,  atk: [38, 68],  speed: 3600, xp: 360,  gold: [130, 260], drops: [['bone_shard', 1], ['grave_dust', 0.5]] },
+  { id: 'lich',     name: 'Lich King',     need: 240, hp: 700,  atk: [55, 100], speed: 3800, xp: 600,  gold: [220, 450], drops: [['grave_dust', 1], ['rough_amethyst', 0.2]] },
+];
+const weaponSpeed = () => ITEMS[state.equipment.main]?.aspd || UNARMED_SPEED;
+const foodCount = () => state.foodBag.slots.reduce((s, x) => s + x.qty, 0);
+
+function fightEnd(msg, log) {
+  state.fight = null;
+  if (log) log.stopReason = msg; else toast(msg, 'warn');
+}
+function fightXp(f, skill, amt, log) {
+  const before = skillInfo(skill).level;
+  state.skills[skill].xp += amt;
+  const after = skillInfo(skill).level;
+  if (log) { log.xp[skill] = (log.xp[skill] || 0) + amt; if (after > before) log.levels[skill] = after; }
+  if (after > before) {
+    f.php += after - before;   // each combat level adds 1 max HP, and heals that much
+    if (!log) toast(`${skillName(skill)} level ${after}`, 'level');
+  }
+}
+function fightLoseOnDeath(log) {
+  const lostGold = Math.floor(state.gold * DEATH_LOSS); state.gold -= lostGold;
+  let lostFood = 0;
+  for (const sl of state.foodBag.slots) {
+    const raw = sl.qty * DEATH_LOSS, n = Math.floor(raw) + (Math.random() < raw - Math.floor(raw) ? 1 : 0);
+    sl.qty -= n; lostFood += n;
+  }
+  state.foodBag.slots = state.foodBag.slots.filter(x => x.qty > 0);
+  if (log) log.lostGold = (log.lostGold || 0) + lostGold;
+  return `You were defeated and lost ${fmt(lostGold)} gold and ${fmt(lostFood)} food. Fighting stopped.`;
+}
+function fightAutoEat(f, log) {
+  const thr = state.foodBag.eatAt / 100 * maxHpNow();
+  for (let i = 0; i < 20 && f.php <= thr && f.php < maxHpNow(); i++) {
+    const sl = state.foodBag.slots.find(x => x.qty > 0);
+    if (!sl) return fightEnd('Your health got low and your food bag is empty, so fighting stopped.', log);
+    sl.qty--; f.php = Math.min(maxHpNow(), f.php + (ITEMS[sl.item].heal || 0));
+    if (log) { log.used = log.used || {}; log.used[sl.item] = (log.used[sl.item] || 0) + 1; }
+    f.log.push(`You eat ${ITEMS[sl.item].name}.`);
+    if (sl.qty <= 0) state.foodBag.slots = state.foodBag.slots.filter(x => x.qty > 0);
+  }
+}
+function fightKill(f, en, tm, log, skill) {
+  const gold = rnd(en.gold[0], en.gold[1]), rewards = [];
+  for (const [item, ch] of en.drops) if (Math.random() < ch) rewards.push({ item, qty: 1 });
+  if (!canReceive(rewards)) return fightEnd('Your bank filled up, so fighting stopped.', log);
+  state.gold += gold; for (const r of rewards) addItem(r.item, r.qty);
+  f.kills++; state.stats.actionsCompleted++;
+  f.log.push(`You defeat the ${en.name}. +${gold} gold`);
+  if (log) { log.actions++; log.gold = (log.gold || 0) + gold; for (const r of rewards) log.items[r.item] = (log.items[r.item] || 0) + r.qty; }
+  fightXp(f, skill, en.xp, log);
+  f.ehp = en.hp; f.pNext = Math.max(f.pNext, tm + 800); f.eNext = Math.max(f.eNext, tm + 800);
+}
+function fightPlayerAttack(f, en, tm, log) {
+  const style = combatStyle(), skill = STYLE_SKILL[style];
+  if (style === 'magic') return fightEnd('Magic has no spells yet, so fighting stopped.', log);
+  let bonus = 0;
+  if (style === 'ranged') {
+    const ar = bestArrow();
+    if (!ar) return fightEnd('You ran out of arrows, so fighting stopped.', log);
+    removeItem(ar, 1); bonus = ITEMS[ar].ammo || 0;
+    if (log) { log.used = log.used || {}; log.used[ar] = (log.used[ar] || 0) + 1; }
+  }
+  const st = equippedStats();
+  let dmg = 0;
+  if (Math.random() >= 0.1) dmg = Math.max(1, Math.round((2 + skillInfo(skill).level * 0.3 + st[style] + bonus) * (0.8 + Math.random() * 0.4)));
+  f.ehp -= dmg; f.pNext = tm + weaponSpeed();
+  f.log.push(dmg ? `You ${style === 'ranged' ? 'shoot' : 'hit'} the ${en.name} for ${dmg}.` : `You miss the ${en.name}.`);
+  if (f.ehp <= 0) fightKill(f, en, tm, log, skill);
+}
+function fightEnemyAttack(f, en, tm, log) {
+  f.eNext = tm + en.speed;
+  if (Math.random() < 0.15) { f.log.push(`The ${en.name} misses you.`); return; }
+  const dmg = Math.max(1, Math.round(rnd(en.atk[0], en.atk[1]) - equippedStats().def * 0.4));
+  f.php -= dmg; f.log.push(`The ${en.name} hits you for ${dmg}.`);
+  if (f.php <= 0) return fightEnd(fightLoseOnDeath(log), log);
+  fightAutoEat(f, log);
+}
+// Plays out every swing up to time t (works for live play and for offline time).
+function fightUntil(t, log) {
+  let guard = 0;
+  while (state.fight && guard++ < 200000) {
+    const f = state.fight, en = FIGHT_ENEMIES.find(x => x.id === f.enemy);
+    if (!en) { state.fight = null; break; }
+    const next = Math.min(f.pNext, f.eNext);
+    if (next > t) break;
+    if (f.pNext <= f.eNext) fightPlayerAttack(f, en, f.pNext, log); else fightEnemyAttack(f, en, f.eNext, log);
+    if (state.fight && state.fight.log.length > 6) state.fight.log.splice(0, state.fight.log.length - 6);
+  }
+}
+function buffLeft() { const b = state.buff; return b && b.until > Date.now() ? b.until - Date.now() : 0; }
+function applyBuff(id) {
+  const bf = ITEMS[id].buff;
+  state.buff = { item: id, stat: bf.stat, amt: bf.amt, until: Date.now() + BUFF_SECS * 1000 };
+}
+function drinkBank(id) {
+  if (!ITEMS[id]?.buff || owned(id) < 1) return;
+  if (state.dungeon) return toast('Pack potions before you enter a dungeon.', 'warn');
+  removeItem(id, 1); applyBuff(id); saveGame(); render();
+  toast(`You drink ${ITEMS[id].name}.`);
+}
+function updateBuffText() {
+  const el = $('buffT'); if (!el) return;
+  const l = buffLeft(), m = Math.floor(l / 60000), sc = Math.floor(l / 1000) % 60;
+  el.textContent = l ? `${ITEMS[state.buff.item].name}: ${m}:${String(sc).padStart(2, '0')} left` : 'No boost active';
+}
+function startFight(id) {
+  if (state.dungeon) return toast('You cannot do that while in a dungeon.', 'warn');
+  const en = FIGHT_ENEMIES.find(x => x.id === id); if (!en) return;
+  if (combatLevel() < en.need) return toast(`Requires combat level ${en.need}.`, 'warn');
+  const style = combatStyle();
+  if (style === 'magic') return toast('Magic has no spells yet.', 'warn');
+  if (style === 'ranged' && !bestArrow()) return toast('You have no arrows.', 'warn');
+  if (state.fight && state.fight.enemy === id) return;
+  const keep = state.fight ? state.fight.php : maxHpNow(), now = Date.now();
+  state.activity = null;
+  state.fight = { enemy: id, php: keep, ehp: en.hp, pNext: now + weaponSpeed(), eNext: now + en.speed, kills: 0, log: [`You face the ${en.name}.`] };
+  saveGame(); render();
+}
+function stopFight() { if (!state.fight) return; state.fight = null; saveGame(); render(); }
+function bagAdd(id, qty) {
+  const have = owned(id), n = qty === 'all' ? have : Math.min(have, +qty); if (!n) return;
+  let sl = state.foodBag.slots.find(x => x.item === id);
+  if (!sl) { if (state.foodBag.slots.length >= BAG_SLOTS) return toast(`Your food bag holds ${BAG_SLOTS} kinds of food.`, 'warn'); sl = { item: id, qty: 0 }; state.foodBag.slots.push(sl); }
+  removeItem(id, n); sl.qty += n; saveGame(); render();
+}
+function bagRemove(i) {
+  const sl = state.foodBag.slots[i]; if (!sl) return;
+  if (!canReceive([{ item: sl.item, qty: sl.qty }])) return toast('Your bank is full. Free a slot first.', 'warn');
+  addItem(sl.item, sl.qty); state.foodBag.slots.splice(i, 1); saveGame(); render();
+}
+function updateFightBars() {
+  const f = state.fight; if (!f) return;
+  const en = FIGHT_ENEMIES.find(x => x.id === f.enemy); if (!en) return;
+  const set = (id, w, txt) => { const el = $(id); if (!el) return; if (w != null) el.style.width = w; if (txt != null) el.textContent = txt; };
+  const mx = maxHpNow();
+  set('fEb', Math.max(0, f.ehp / en.hp * 100).toFixed(1) + '%', null); set('fEt', null, `${Math.max(0, f.ehp)} / ${en.hp}`);
+  set('fPb', Math.max(0, f.php / mx * 100).toFixed(1) + '%', null); set('fPt', null, `${Math.max(0, f.php)} / ${mx}`);
+  const sp = weaponSpeed(), p = Math.min(1, Math.max(0, 1 - (f.pNext - Date.now()) / sp));
+  set('fAb', (p * 100).toFixed(1) + '%', null); set('topBar', (p * 100).toFixed(1) + '%', null); set('topTime', null, `HP ${Math.max(0, f.php)} / ${mx}`);
+  const lg = $('fLog');
+  if (lg) { const h = f.log.slice(-5).reverse().map((l, i) => `<div class="${i ? 'muted' : ''}">${l}</div>`).join(''); if (lg.dataset.h !== h) { lg.innerHTML = h; lg.dataset.h = h; } }
+}
+function screenFight() {
+  const f = state.fight, lvl = combatLevel(), style = combatStyle(), mx = maxHpNow();
+  const styleName = { melee: 'Melee', ranged: 'Archery', magic: 'Magic (no spells yet)' }[style];
+  let h = `<div class="screen-head"><div><h2>Fight</h2><p>Fight automatically, even while you are away. Your weapon sets your style and how fast you attack${style === 'ranged' ? ', and a bow uses arrows from your bank' : ''}. Stronger enemies unlock as your combat level rises.</p></div>
+    <div class="skill-summary"><div class="row"><span>Combat level</span><span class="num">${lvl}</span></div><div class="row"><span>Max HP</span><span class="num">${mx}</span></div>
+    <div class="row"><span>Style</span><span>${styleName}</span></div><div class="row"><span>Attack speed</span><span class="num">${(weaponSpeed() / 1000).toFixed(1)}s</span></div></div></div>`;
+  if (f) {
+    const en = FIGHT_ENEMIES.find(x => x.id === f.enemy);
+    h += `<div class="card active" style="margin-bottom:14px"><h3>Fighting ${en.name}</h3>
+      <div class="dg-status" style="max-width:none;margin:8px 0">
+        <div><span class="muted">${en.name}</span> <b class="num" id="fEt"></b><div class="bar"><i id="fEb" style="background:var(--blood)"></i></div></div>
+        <div><span class="muted">You</span> <b class="num" id="fPt"></b><div class="bar"><i id="fPb" style="background:var(--moss)"></i></div></div>
+        <div><span class="muted">Next attack</span><div class="bar"><i id="fAb"></i></div></div></div>
+      <div class="dg-log" id="fLog" style="min-height:70px"></div>
+      <div class="actions" style="align-items:center"><span class="muted num">Defeated this run: ${fmt(f.kills)}</span><button class="btn" data-stop>Stop fighting</button></div></div>`;
+  }
+  const boosts = state.bank.items.filter(e => ITEMS[e.id].buff);
+  h += `<div class="card" style="margin-bottom:14px"><h3>Boost potions</h3><p class="muted" style="margin:0">Drink a potion for ${BUFF_SECS / 60} minutes of extra power or defence. Drinking a new one replaces the current boost.</p>
+    <div class="muted" id="buffT" style="margin-top:6px"></div>` + (boosts.length ? boosts.map(e => `<div class="dg-pack"><span>${ITEMS[e.id].name} <span class="muted num">×${fmt(e.qty)} · +${ITEMS[e.id].buff.amt} ${ITEMS[e.id].buff.stat === 'def' ? 'defence' : 'power'}</span></span><button class="btn" data-drink="${e.id}">Drink</button></div>`).join('') : `<p class="muted" style="margin:8px 0 0">You have no boost potions. Brew some in Alchemy.</p>`) + `</div>`;
+  h += `<div class="card" style="margin-bottom:14px"><h3>Food bag</h3>
+    <p class="muted" style="margin:0">Food in the bag is eaten automatically when your health drops to the percentage below. Fighting stops if your health is low and the bag is empty. If you fall, you lose ${DEATH_LOSS * 100}% of your gold and bag food.</p>
+    <div class="actions" style="align-items:center"><label for="eatAt">Eat at</label><select id="eatAt" class="textin" style="width:auto">${EAT_CHOICES.map(v => `<option value="${v}" ${state.foodBag.eatAt === v ? 'selected' : ''}>${v}% health</option>`).join('')}</select></div>`;
+  for (let i = 0; i < BAG_SLOTS; i++) {
+    const sl = state.foodBag.slots[i];
+    h += sl ? `<div class="dg-pack"><span><b>${ITEMS[sl.item].name}</b> <span class="muted num">×${fmt(sl.qty)} · heals ${ITEMS[sl.item].heal}</span></span><button class="btn" data-bagrem="${i}">Take out</button></div>`
+      : `<div class="dg-pack muted"><span>Empty slot</span></div>`;
+  }
+  const foods = state.bank.items.filter(e => ITEMS[e.id].heal > 0);
+  h += foods.length ? `<h3 class="sum-h">Add from your bank</h3>` + foods.map(e => `<div class="dg-pack"><span>${ITEMS[e.id].name} <span class="muted num">×${fmt(e.qty)} · heals ${ITEMS[e.id].heal}</span></span>
+      <span class="dg-step"><button class="btn" data-bagadd="${e.id}:1">+1</button><button class="btn" data-bagadd="${e.id}:10">+10</button><button class="btn" data-bagadd="${e.id}:all">All</button></span></div>`).join('')
+    : `<p class="muted" style="margin:8px 0 0">You have no food in your bank. Pick Berries in Herbalism or cook something.</p>`;
+  h += `</div><div class="grid">`;
+  for (const en of FIGHT_ENEMIES) {
+    const locked = lvl < en.need, cur = f && f.enemy === en.id;
+    h += `<div class="card ${locked ? 'locked' : ''} ${cur ? 'active' : ''}"><div class="req">Combat level ${en.need}</div><h3>${en.name}</h3>
+      <dl class="stats num"><dt>Health</dt><dd>${en.hp}</dd><dt>Damage</dt><dd>${en.atk[0]}–${en.atk[1]}</dd><dt>Attacks every</dt><dd>${(en.speed / 1000).toFixed(1)}s</dd><dt>XP per kill</dt><dd>${en.xp}</dd><dt>Gold</dt><dd>${en.gold[0]}–${en.gold[1]}</dd><dt>Drops</dt><dd>${en.drops.map(d => ITEMS[d[0]].name).join(', ')}</dd></dl>
+      ${locked ? `<button class="btn" disabled>Requires combat level ${en.need}</button>` : cur ? `<button class="btn" disabled>Fighting</button>` : `<button class="btn primary" data-fight="${en.id}">${f ? 'Switch to this enemy' : 'Fight'}</button>`}</div>`;
+  }
+  return h + `</div>`;
+}
+
 function renderContent() {
   applyTheme();
   const s = SKILLS.find(x => x.id === screen);
   let h;
   if (state.dungeon) h = screenDungeon();
+  else if (screen === 'fight') h = screenFight();
   else if (screen === 'merchant') h = screenMerchant();
   else if (screen === 'dungeons') h = screenDungeons();
   else if (s && s.cat === 'combat') h = screenCombatSkill(s);
   else if (s && s.id === 'smithing') h = screenSmithing();
   else if (s && s.id === 'cooking') h = screenCooking();
   else if (s && s.id === 'crafting') h = screenCrafting();
+  else if (s && s.id === 'alchemy') h = screenAlchemy();
   else if (s && s.id === 'tailoring') h = screenTailoring();
   else if (s && s.built && ACTIVITIES[s.id]) h = screenGathering(s.id);
   else if (screen === 'bank') h = screenBank();
@@ -1757,13 +2079,14 @@ function renderContent() {
   else if (s) h = screenPlanned(s.name, s.phase, `Train ${s.name} here once it is built.`);
   else h = screenGathering('woodcutting');
   $('content').innerHTML = h;
-  drawDungeonCanvases();
+  drawDungeonCanvases(); updateFightBars();
 }
 
 function render() { renderSide(); renderTop(); renderContent(); }
 
 // Smooth progress bars, updated every frame without rebuilding the page.
 function frame() {
+  updateFightBars(); updateBuffText();
   const act = state.activity;
   if (act) {
     const a = getAction(act.skill, act.action);
@@ -1777,9 +2100,10 @@ function frame() {
 }
 
 function tick() {
-  const before = JSON.stringify([state.stats.actionsCompleted, !!state.activity]);
+  const sig = () => JSON.stringify([state.stats.actionsCompleted, !!state.activity, state.fight ? state.fight.enemy : null, state.fight ? foodCount() : 0]);
+  const before = sig();
   advance(Date.now());
-  if (JSON.stringify([state.stats.actionsCompleted, !!state.activity]) !== before) {
+  if (sig() !== before) {
     // Rebuild only what changes, and keep the save screen's text boxes intact.
     renderSide(); renderTop();
     if (screen !== 'save') renderContent();
@@ -1800,7 +2124,7 @@ function snapshotStats() {
 }
 function showSummary(log) {
   const list = obj => Object.entries(obj || {}).map(([k, v]) => `<li><span>${ITEMS[k].name}</span><b class="num">×${fmt(v)}</b></li>`).join('');
-  const made = list(log.items), used = list(log.used);
+  const made = (log.gold ? `<li><span>Gold</span><b class="num">+${fmt(log.gold)}</b></li>` : '') + list(log.items), used = list(log.used);
   const s0 = log.start, s1 = snapshotStats();
   const gains = Object.entries(log.xp).map(([k, v]) => {
     const up = s0 && s1.levels[k] > s0.levels[k] ? `<span class="lvlup">Level ${s0.levels[k]} → ${s1.levels[k]}</span>` : `<span class="muted">Level ${s1.levels[k]}</span>`;
@@ -1828,6 +2152,17 @@ document.addEventListener('click', e => {
   if (t.dataset.go) return go(t.dataset.go);
   if ('dgchest' in t.dataset) return dgOpenChest();
   if (t.dataset.theme) { state.theme = t.dataset.theme; saveGame(); return renderContent(); }
+  if (t.dataset.drink) return drinkBank(t.dataset.drink);
+  if (t.dataset.dgdrink) return dgDrink(t.dataset.dgdrink);
+  if (t.dataset.dgpot) {
+    const [id, dl] = t.dataset.dgpot.split(':'); const cur = dgPick.pots[id] || 0, tot = Object.values(dgPick.pots).reduce((a, b) => a + b, 0);
+    if (+dl > 0 && tot >= 3) return toast('You can carry 3 potions.', 'warn');
+    dgPick.pots[id] = Math.max(0, Math.min(owned(id), cur + +dl)); return renderContent();
+  }
+  if (t.dataset.fight) return startFight(t.dataset.fight);
+  if (t.dataset.bagadd) { const [id, q] = t.dataset.bagadd.split(':'); return bagAdd(id, q); }
+  if (t.dataset.bagrem) return bagRemove(+t.dataset.bagrem);
+  if ('bankup' in t.dataset) return buyBankUpgrade();
   if (t.dataset.mtab) { merchTab = t.dataset.mtab; sellArm = null; return renderContent(); }
   if (t.dataset.buy) return buyItem(+t.dataset.buy);
   if (t.dataset.sell) {
@@ -1844,7 +2179,7 @@ document.addEventListener('click', e => {
   if ('dgenter' in t.dataset) return dgEnter();
   if ('dgcancel' in t.dataset) { dgPick = null; return renderContent(); }
   if (t.dataset.dgeat) return dgEat(t.dataset.dgeat);
-  if (t.dataset.dgprep) { dgPick = { id: t.dataset.dgprep, food: {} }; return renderContent(); }
+  if (t.dataset.dgprep) { dgPick = { id: t.dataset.dgprep, food: {}, pots: {} }; return renderContent(); }
   if (t.dataset.dgfood) {
     const [id, dl] = t.dataset.dgfood.split(':'); const cur = dgPick.food[id] || 0, tot = Object.values(dgPick.food).reduce((a, b) => a + b, 0);
     const nv = Math.max(0, Math.min(owned(id), cur + +dl)); if (+dl > 0 && tot >= 5) return toast('You can carry 5 food.', 'warn');
@@ -1854,6 +2189,7 @@ document.addEventListener('click', e => {
   if (t.dataset.unequip) return unequipItem(t.dataset.unequip);
   if (t.dataset.tab) { smithTab = t.dataset.tab; return renderContent(); }
   if (t.dataset.tailorcat) { tailorCat = t.dataset.tailorcat; return renderContent(); }
+  if (t.dataset.alchcat) { alchCat = t.dataset.alchcat; return renderContent(); }
   if (t.dataset.craftcat) { craftCat = t.dataset.craftcat; return renderContent(); }
   if (t.dataset.cat) { forgeCat = t.dataset.cat; return renderContent(); }
   if (t.dataset.cookfuel) {
@@ -1903,6 +2239,7 @@ document.addEventListener('click', e => {
   if (t.id === 'cancelReset') { resetArmed = false; return renderContent(); }
 });
 document.addEventListener('change', e => {
+  if (e.target.id === 'eatAt') { state.foodBag.eatAt = +e.target.value; saveGame(); return; }
   if (e.target.id === 'cookLog') {
     state.cookLog = e.target.value;
     if (state.activity && state.activity.skill === 'cooking') state.activity.cookLog = state.cookLog;
