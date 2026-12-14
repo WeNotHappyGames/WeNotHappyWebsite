@@ -125,6 +125,15 @@
 #md-cinematic .md-fighter.md-hit-right{animation:md-hit-heavy-right 1.35s cubic-bezier(.2,.72,.2,1) both!important}
 @keyframes md-hit-heavy-left{0%,100%{transform:translateX(0) rotate(0) scale(1)}18%{transform:translateX(-4.2vw) rotate(-8deg) scale(.91)}38%{transform:translateX(2.2vw) rotate(4deg) scale(1.025)}62%{transform:translateX(-1vw) rotate(-2deg) scale(.99)}82%{transform:translateX(.3vw) rotate(0) scale(1)}}
 @keyframes md-hit-heavy-right{0%,100%{transform:translateX(0) rotate(0) scale(1)}18%{transform:translateX(4.2vw) rotate(8deg) scale(.91)}38%{transform:translateX(-2.2vw) rotate(-4deg) scale(1.025)}62%{transform:translateX(1vw) rotate(2deg) scale(.99)}82%{transform:translateX(-.3vw) rotate(0) scale(1)}}
+
+#md-start-gate{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#08060b;color:#fff;text-align:center;font-family:inherit;overflow:hidden;isolation:isolate}
+#md-start-gate .md-start-backdrop{position:absolute;inset:-24px;z-index:-2;background-position:center;background-size:cover;filter:blur(10px) brightness(.38) saturate(.8);transform:scale(1.06)}
+#md-start-gate:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#08060b99,transparent 50%,#08060b99),linear-gradient(0deg,#08060bd9,transparent 65%);pointer-events:none}
+#md-start-gate .md-start-panel{position:relative;width:min(92vw,560px);padding:clamp(28px,6vw,54px) 22px;border:1px solid #a78a9c66;background:#100b18c9;box-shadow:0 20px 80px #000b,inset 0 0 40px #8b456c12;backdrop-filter:blur(3px)}
+#md-start-gate .md-start-logo{display:block;width:min(78vw,390px);max-height:190px;object-fit:contain;margin:0 auto 14px;filter:drop-shadow(0 4px 20px #000d)}
+#md-start-gate p{margin:0 auto 28px;max-width:390px;color:#e0d4e1;font-size:14px;line-height:1.6;letter-spacing:.08em;text-transform:uppercase}
+#md-start-gate button{appearance:none;border:1px solid #d6b4c8;background:#6d294f;color:#fff;padding:15px 28px;min-width:min(80%,280px);font-family:inherit;font-size:14px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;box-shadow:0 5px 22px #0008}
+#md-start-gate button:disabled{opacity:.65;cursor:wait}
 </style>
 <style id="md-real-battle-opening">
 /* This layer is deliberately transparent: the game's real battle screen remains fully visible below it. */
@@ -1737,6 +1746,8 @@ const MUSIC=(()=>{
   function wake(){if(document.hidden)return false;try{if(!ctx)build(new (window.AudioContext||window.webkitAudioContext)());if(ctx.state==='suspended')ctx.resume();return true}catch(e){return false}}
   function schedule(){while(next<ctx.currentTime+.18){play(step,next);step++;next+=S}}
   return{
+    /* Try autoplay immediately; if the browser blocks it, a real user gesture can unlock the context. */
+    unlock(){try{if(!wake())return Promise.resolve(false);return ctx.resume().then(()=>ctx.state==='running').catch(()=>false)}catch(e){return Promise.resolve(false)}},
     sfx(name){if(sfxMuted||!SFX[name]||!wake())return;SFX[name](ctx.currentTime+.01)},
     get sfxMuted(){return sfxMuted},
     toggleSfx(){sfxMuted=!sfxMuted;try{localStorage.setItem('murkduels-sfxmuted',sfxMuted?'1':'0')}catch(e){}if(sfx)sfx.gain.value=sfxGain();return sfxMuted},
@@ -2349,10 +2360,14 @@ function launchCinematic(){
   }
   function onKey(e){
     if(ended)return;
+    // This gesture also unlocks audio for browsers that block audible autoplay.
+    MUSIC.unlock();
     e.preventDefault();e.stopImmediatePropagation();finish();
   }
   function onPointerDown(e){
     if(ended)return;
+    // The same click/tap that skips the intro is used as the browser's audio-unlock gesture.
+    MUSIC.unlock();
     e.preventDefault();e.stopImmediatePropagation();finish();
   }
   window.addEventListener('keydown',onKey,true);
@@ -2393,6 +2408,23 @@ function launchCinematic(){
   frame();
 }
 
+// Require one deliberate start gesture so browsers unlock audio before the cinematic begins.
+function showAudioStartGate(){
+  const gate=document.createElement('div');gate.id='md-start-gate';
+  gate.innerHTML='<div class="md-start-backdrop" aria-hidden="true"></div><div class="md-start-panel"><img class="md-start-logo" alt="Murk Duels"/><p>The Monster Battling Game</p><button id="md-start-button" type="button">CLICK TO BEGIN</button></div>';
+  gate.querySelector('.md-start-backdrop').style.backgroundImage='url("'+BGS[0]+'")';
+  gate.querySelector('.md-start-logo').src=LOGO;
+  document.body.append(gate);
+  const button=gate.querySelector('#md-start-button');
+  const begin=async()=>{
+    if(button.disabled)return;button.disabled=true;button.textContent='STARTING...';
+    const unlocked=await MUSIC.unlock();
+    if(!unlocked){button.disabled=false;button.textContent='CLICK TO ENABLE AUDIO';return;}
+    gate.remove();launchCinematic();
+  };
+  button.addEventListener('click',begin);
+}
+
 // Restore account progression before opening the menu; local storage remains the fallback.
 async function bootMurkDuels(){
   try{
@@ -2408,8 +2440,8 @@ async function bootMurkDuels(){
   }catch(e){console.warn('Murk Duels main cloud load failed:',e.message||e)}
   enemy=makeEnemy(team);
   showMenu();
-  // Keep the opening cinematic above the fully initialized game UI.
-  launchCinematic();
+  // Wait for a user gesture to unlock browser audio before starting the cinematic.
+  showAudioStartGate();
 }
 bootMurkDuels();
 
