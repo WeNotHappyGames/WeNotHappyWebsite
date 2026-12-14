@@ -1,7 +1,6 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta charset="utf-8">
 <title>Dark Dungeon Idle</title>
-<meta name="description" content="Dark Dungeon Idle — a dark fantasy idle RPG.">
 <meta name="claude:search" content="Dark Dungeon Idle (DDI), a browser-based dark fantasy idle RPG in early development, inspired by Melvor Idle. Pick a skill, start an activity and it repeats automatically, earning experience and items into a slot-based bank. Dark, ember-lit interface with a skill sidebar, activity progress bar, save export and import.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -258,33 +257,8 @@ textarea { width: 100%; min-height: 110px; background: var(--bg); color: var(--f
 .wnode span { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; }
 .wnode.sel span { border-color: var(--ember); color: var(--ember); }
 .wnode.locked { opacity: .45; }
-/* Mobile safety: keep all game panels within the viewport and allow dense cards to wrap. */
-@media (max-width: 820px) {
-  html, body { width: 100%; min-width: 0; min-height: 100%; overflow-x: hidden; }
-  .app, .main, .content { width: 100%; min-width: 0; max-width: 100%; }
-  .content { padding: 16px max(12px, env(safe-area-inset-right, 0px)) 48px max(12px, env(safe-area-inset-left, 0px)); }
-  .topbar { min-width: 0; gap: 8px; padding-block: 9px; }
-  .status-line { min-width: 0; }
-  .pills { gap: 4px; }
-  .pill { padding: 3px 6px; font-size: 12px; }
-  .grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
-  .screen-head { align-items: flex-start; }
-  .skill-summary { min-width: 0; flex-basis: 100%; }
-  .start { padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); }
-  .start-inner { width: min(100%, 520px); gap: 12px; }
-  .start-logo { max-height: 42vh; object-fit: contain; }
-  .btn.big { min-width: min(145px, 42vw); padding: 12px 18px; }
-}
-@media (max-width: 420px) {
-  .status-line { font-size: 12px; }
-  .status-line span { font-size: 11px; }
-  .screen-head h2 { font-size: 25px; }
-  .card { padding: 11px; }
-  .start-actions { width: 100%; }
-  .start-actions .btn { flex: 1 1 130px; }
-}
 </style>
-</head><body>
+
 <div class="app">
   <aside class="side" id="side" aria-label="Navigation"></aside>
   <div class="scrim" id="scrim"></div>
@@ -341,7 +315,7 @@ const SKILLS = [
   { id: 'tailoring',   name: 'Tailoring',   cat: 'production', glyph: 'Ta', phase: 3, built: true },
   { id: 'smithing',    name: 'Smithing',    cat: 'production', glyph: 'Sm', phase: 3, built: true },
   { id: 'crafting',    name: 'Crafting',    cat: 'production', glyph: 'Cr', phase: 3, built: true },
-  { id: 'thieving',    name: 'Thieving',    cat: 'utility', glyph: 'Th', phase: 7 },
+  { id: 'thieving',    name: 'Thieving',    cat: 'utility', glyph: 'Th', phase: 7, built: true },
   { id: 'bartering',   name: 'Bartering',   cat: 'utility', glyph: 'Ba', phase: 4, built: true },
   { id: 'melee',       name: 'Melee',       cat: 'combat', glyph: 'Me', phase: 5, built: true },
   { id: 'archery',     name: 'Archery',     cat: 'combat', glyph: 'Ar', phase: 5, built: true },
@@ -857,14 +831,58 @@ const HAGGLE = [
   { id: 'traders',    name: 'Haggle with Travelling Traders', level: 15, seconds: 8,  xp: 20 },
   { id: 'stallkeeps', name: 'Haggle with Stallkeepers',      level: 30, seconds: 10, xp: 40 },
   { id: 'guildmerch', name: 'Haggle with Guild Merchants',   level: 50, seconds: 12, xp: 70 },
-  { id: 'nobles',     name: 'Haggle with Noble Houses',      level: 70, seconds: 14, xp: 110 },
+  { id: 'nobles', name: 'Noble District', level: 74, secs: 30, xp: 243, dmg: [40, 86], gold: [81, 180], loot: [['mandrake_stew', .05], ['gold_signet', .06], ['pearl_necklace', .04], ['superior_healing', .03]] },
   { id: 'treasurers', name: 'Haggle with Royal Treasurers',  level: 90, seconds: 16, xp: 170 },
 ];
 ACTIVITIES.bartering = Object.fromEntries(HAGGLE.map(h => [h.id, {
   id: h.id, name: h.name, verb: 'Haggling', level: h.level, duration: h.seconds * 1000, xp: h.xp, rewards: [],
 }]));
-const ACTION_LABEL = { woodcutting: 'Chop', mining: 'Mine', herbalism: 'Pick', hunting: 'Hunt', bartering: 'Haggle' };
+
+/* =====================================================================
+   THIEVING DATA. Pick an area to pickpocket. Every number here is a PLACEHOLDER proposal.
+   Success chance = 70% at the unlock level, +1.2% per level above it (max 95%).
+   Success: gold (always) plus independent loot rolls, and XP. Caught: damage, no XP, no loot.
+   Damage is reduced a little by Defence. Health regenerates slowly while thieving.
+   ===================================================================== */
+const THIEF_BASE = 0.70, THIEF_PER_LEVEL = 0.012, THIEF_MAX = 0.95, THIEF_LOW = 0.25, THIEF_REGEN_SECS = 4;
+const VALUABLES = {
+  bone_button:       ['Bone Button', 1, 'A plain button. Hardly worth the effort.'],
+  wooden_whistle:    ['Wooden Whistle', 2, 'A child’s whistle.'],
+  rusty_ring:        ['Rusty Ring', 3, 'A corroded band with no stone.'],
+  beaded_necklace:   ['Beaded Necklace', 6, 'Glass beads on a string.'],
+  pewter_ring:       ['Pewter Ring', 8, 'A dull grey ring.'],
+  cracked_pocket_watch: ['Cracked Pocket Watch', 11, 'It no longer keeps time.'],
+  brass_compass:     ['Brass Compass', 18, 'A sailor’s compass, still pointing north.'],
+  silver_brooch:     ['Silver Brooch', 24, 'A small silver brooch.'],
+  silver_locket:     ['Silver Locket', 30, 'It holds a tiny faded portrait.'],
+  engraved_snuffbox: ['Engraved Snuffbox', 38, 'A snuffbox with a merchant’s crest.'],
+  guards_medal:      ['Guard’s Medal', 46, 'A service medal from the town watch.'],
+  jade_necklace:     ['Jade Necklace', 60, 'Polished green stones on a silver chain.'],
+  gold_signet:       ['Gold Signet Ring', 85, 'A noble house signet.'],
+  pearl_necklace:    ['Pearl Necklace', 110, 'A strand of small pearls.'],
+  gold_pocket_watch: ['Gold Pocket Watch', 150, 'A fine watch that still ticks.'],
+  ruby_pendant:      ['Ruby Pendant', 200, 'A ruby the size of a thumbnail.'],
+};
+for (const [id, [name, value, desc]] of Object.entries(VALUABLES)) ITEMS[id] = { name, glyph: name.replace(/[^A-Za-z ]/g, '').split(' ').map(w => w[0]).join('').slice(0, 2), cat: 'Valuables', value, desc };
+const THIEF_AREAS = [
+  { id: 'market', name: 'Market Stalls', level: 1, secs: 15, xp: 24, dmg: [3, 9], gold: [3, 9], loot: [['berries', .12], ['bone_button', .20], ['wooden_whistle', .10], ['rusty_ring', .05]] },
+  { id: 'farms', name: 'Farmsteads', level: 12, secs: 17, xp: 54, dmg: [7, 17], gold: [7, 20], loot: [['mushrooms', .10], ['rusty_ring', .08], ['beaded_necklace', .06], ['minor_healing', .02]] },
+  { id: 'tavern', name: 'Tavern Patrons', level: 24, secs: 19, xp: 80, dmg: [9, 23], gold: [11, 28], loot: [['baked_mushrooms', .08], ['pewter_ring', .08], ['cracked_pocket_watch', .06], ['minor_healing', .03]] },
+  { id: 'docks', name: 'Dock Workers', level: 36, secs: 21, xp: 106, dmg: [13, 30], gold: [20, 45], loot: [['garlic_stew', .06], ['brass_compass', .08], ['silver_brooch', .05], ['healing', .03]] },
+  { id: 'caravan', name: 'Caravan Merchants', level: 48, secs: 24, xp: 144, dmg: [19, 43], gold: [34, 72], loot: [['herb_broth', .06], ['silver_locket', .07], ['engraved_snuffbox', .05], ['healing', .04]] },
+  { id: 'guards', name: 'Town Guards', level: 60, secs: 27, xp: 190, dmg: [28, 60], gold: [51, 111], loot: [['forest_stew', .05], ['guards_medal', .07], ['jade_necklace', .05], ['greater_healing', .04], ['stoneskin', .02]] },
+  { id: 'nobles',   name: 'Noble District',     level: 74, secs: 8, xp: 108, dmg: [18, 38], gold: [36, 80],  loot: [['mandrake_stew', .05], ['gold_signet', .06], ['pearl_necklace', .04], ['superior_healing', .03]] },
+  { id: 'court', name: 'Royal Court', level: 88, secs: 34, xp: 317, dmg: [59, 125], gold: [136, 272], loot: [['gold_pocket_watch', .05], ['ruby_pendant', .03], ['supreme_healing', .02], ['titan', .01]] },
+];
+ACTIVITIES.thieving = Object.fromEntries(THIEF_AREAS.map(t => [t.id, {
+  id: t.id, skill: 'thieving', name: t.name, verb: 'Pickpocketing', level: t.level, duration: t.secs * 1000, xp: t.xp,
+  rewards: [], dmg: t.dmg, gold: t.gold, loot: t.loot,
+}]));
+const thiefChance = (a) => Math.min(THIEF_MAX, THIEF_BASE + (skillInfo('thieving').level - a.level) * THIEF_PER_LEVEL);
+
+const ACTION_LABEL = { thieving: 'Pickpocket', woodcutting: 'Chop', mining: 'Mine', herbalism: 'Pick', hunting: 'Hunt', bartering: 'Haggle' };
 const SKILL_BLURB = {
+  thieving: 'Choose an area and pickpocket the locals. Success earns gold, food, potions and cheap trinkets you can sell at the Merchant. Getting caught hurts: you take damage and earn nothing. You eat from your food bag, and thieving stops when your health is low and you have no food. Better areas unlock as you level.',
   bartering: 'Better Bartering means better Merchant prices: items sell for more and shop goods cost less. Train it by haggling here, or by buying and selling at the Merchant.',
   alchemy: 'Brew herbs into potions and spell reagents. Healing potions work like food and can go in your food bag. Boost potions raise your power or defence for a few minutes. Reagents are the powders your spells use up. Recipes repeat until you stop or run out of herbs.',
   tailoring: 'Weave cloth, tan hides into leather, and sew armour and robes. Recipes repeat until you stop or run out of materials.',
@@ -893,8 +911,7 @@ function levelFromXp(xp) {
   return 1;
 }
 function skillInfo(id) {
-  // Be defensive with saves created before a skill was added or with incomplete browser storage.
-  const xp = Math.max(0, Number(state?.skills?.[id]?.xp) || 0);
+  const xp = state.skills[id].xp;
   const level = levelFromXp(xp);
   const isMax = level >= MAX_LEVEL;
   const base = XP_TABLE[level], next = isMax ? base : XP_TABLE[level + 1];
@@ -936,13 +953,7 @@ function migrate(s) {
   const fresh = newState();
   const out = Object.assign(fresh, s);
   out.skills = Object.assign(fresh.skills, s.skills || {});
-  // Rebuild every current skill entry so null/missing entries from older or partial saves
-  // cannot crash the title screen or the first render on mobile.
-  for (const skill of SKILLS) {
-    const savedSkill = out.skills[skill.id];
-    const xp = Number(savedSkill && savedSkill.xp);
-    out.skills[skill.id] = { xp: Number.isFinite(xp) && xp > 0 ? xp : 0 };
-  }
+  for (const k of Object.keys(out.skills)) if (typeof out.skills[k].xp !== 'number') out.skills[k] = { xp: 0 };
   out.bank = Object.assign({ capacity: START_BANK_SLOTS, items: [] }, s.bank || {});
   out.bank.items = (out.bank.items || []).filter(e => ITEMS[e.id] && e.qty > 0);
   out.stats = Object.assign({ actionsCompleted: 0 }, s.stats || {});
@@ -971,7 +982,7 @@ function migrate(s) {
 
 function saveGame() {
   state.savedAt = Date.now();
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); window.WNH?.queueDDISave?.(state); return true; } catch (e) { return false; }
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); return true; } catch (e) { return false; }
 }
 function loadGame() {
   try {
@@ -1108,6 +1119,7 @@ function startActivity(skill, action) {
   }
   if (a.bowTier != null && !ownsBow(a.bowTier)) return toast(`You need a ${ITEMS[BOW_IDS[a.bowTier]].name} or better in your bank.`, 'warn');
   const act = { skill, action, startedAt: Date.now(), fuel: state.fuel, log: state.charcoalLog, cookFuel: state.cookFuel, cookLog: state.cookLog, made: 0 };
+  if (skill === 'thieving') { act.php = maxHpNow(); act.tries = 0; act.caught = 0; act.last = ''; }
   const need = needList(a, act);
   if (!hasInputs(need)) return toast('You do not have the materials for that.', 'warn');
   if (!canReceive(a.rewards, need)) return toast('Your bank is full. Free a slot first.', 'warn');
@@ -1121,6 +1133,48 @@ function stopActivity(reason) {
   state.activity = null;          // partial progress is discarded, no partial XP
   if (reason) toast(reason, 'warn');
   saveGame(); render();
+}
+
+
+// One pickpocket attempt. Returns false when thieving has stopped.
+function thiefAttempt(act, a, end, log) {
+  const maxHp = maxHpNow();
+  act.php = Math.min(maxHp, (act.php ?? maxHp) + (a.duration / 1000) / THIEF_REGEN_SECS);
+  act.tries = (act.tries || 0) + 1;
+  const stop = msg => { state.activity = null; if (log) log.stopReason = msg; else toast(msg, 'warn'); return false; };
+  if (Math.random() < thiefChance(a)) {
+    const loot = [];
+    for (const [item, ch] of a.loot) if (Math.random() < ch) loot.push({ item, qty: 1 });
+    if (!canReceive(loot)) return stop('Your bank filled up, so thieving stopped.');
+    const gold = rnd(a.gold[0], a.gold[1]), before = skillInfo('thieving').level;
+    state.gold += gold; state.skills.thieving.xp += a.xp; state.stats.actionsCompleted++;
+    for (const r of loot) addItem(r.item, r.qty);
+    act.made = (act.made || 0) + 1;
+    act.last = `You slip away with ${gold} gold${loot.length ? ' and ' + loot.map(r => ITEMS[r.item].name).join(', ') : ''}.`;
+    const after = skillInfo('thieving').level;
+    if (log) {
+      log.actions++; log.gold = (log.gold || 0) + gold; log.xp.thieving = (log.xp.thieving || 0) + a.xp;
+      for (const r of loot) log.items[r.item] = (log.items[r.item] || 0) + r.qty;
+      if (after > before) log.levels.thieving = after;
+    } else if (after > before) toast(`Thieving level ${after}`, 'level');
+  } else {
+    const dmg = Math.max(1, rnd(a.dmg[0], a.dmg[1]) - Math.floor(equippedStats().def * 0.25));
+    act.php = Math.max(1, act.php - dmg); act.caught = (act.caught || 0) + 1;
+    act.last = `Caught! You take ${dmg} damage.`;
+    if (log) log.caught = (log.caught || 0) + 1;
+    // eat from the food bag
+    const thr = state.foodBag.eatAt / 100 * maxHp;
+    for (let i = 0; i < 20 && act.php <= thr && act.php < maxHp; i++) {
+      const sl = state.foodBag.slots.find(x => x.qty > 0);
+      if (!sl) break;
+      sl.qty--; act.php = Math.min(maxHp, act.php + (ITEMS[sl.item].heal || 0));
+      if (log) { log.used = log.used || {}; log.used[sl.item] = (log.used[sl.item] || 0) + 1; }
+      if (sl.qty <= 0) state.foodBag.slots = state.foodBag.slots.filter(x => x.qty > 0);
+    }
+  }
+  act.startedAt = end;
+  if (act.php <= THIEF_LOW * maxHp && foodCount() === 0) return stop('Your health got low and your food bag is empty, so thieving stopped.');
+  return true;
 }
 
 // Completes every action whose timer has finished up to time t.
@@ -1139,6 +1193,7 @@ function processUntil(t, log) {
     }
     const end = act.startedAt + dur(a, skill);
     if (end > t) break;
+    if (skill === 'thieving') { if (!thiefAttempt(act, a, end, log)) break; continue; }
     const rewards = rollRewards(a);
     if (!canReceive(rewards, need)) {
       state.activity = null;
@@ -1260,7 +1315,7 @@ function skillHeader(id, blurb) {
     <div class="row" style="margin-top:6px"><span>Total xp</span><span class="num">${fmt(i.xp)}</span></div></div></div>`;
 }
 
-const ITEM_COLOR = { Logs: 'c-gathering', Ores: 'c-production', Minerals: 'c-muted', Gems: 'c-utility', Bars: 'c-production', Fuel: 'c-muted', Tools: 'c-gathering', Weapons: 'c-combat', Armour: 'c-combat', Components: 'c-utility', Food: 'c-gathering', Herbs: 'c-gathering', 'Raw Meat': 'c-combat', Materials: 'c-utility', Bows: 'c-gathering', Arrows: 'c-gathering', Gems: 'c-utility', Jewellery: 'c-utility', Hides: 'c-production', 'Cooked Food': 'c-production' };
+const ITEM_COLOR = { Logs: 'c-gathering', Ores: 'c-production', Minerals: 'c-muted', Gems: 'c-utility', Bars: 'c-production', Fuel: 'c-muted', Tools: 'c-gathering', Weapons: 'c-combat', Armour: 'c-combat', Components: 'c-utility', Food: 'c-gathering', Herbs: 'c-gathering', 'Raw Meat': 'c-combat', Materials: 'c-utility', Bows: 'c-gathering', Arrows: 'c-gathering', Gems: 'c-utility', Jewellery: 'c-utility', Hides: 'c-production', Valuables: 'c-utility', 'Cooked Food': 'c-production' };
 let smithTab = 'smelting', forgeCat = 'Tools', craftCat = 'Bows', tailorCat = 'Materials';
 const pct = p => (p * 100).toFixed(p < 0.01 ? 1 : 0) + '%';
 
@@ -1480,8 +1535,6 @@ function screenSave() {
       <div class="card"><h3>Appearance</h3><p class="muted" style="margin:0">Choose a dark or light look. It is saved with your game.</p>
         <div class="actions"><button class="btn ${state.theme !== 'light' ? 'primary' : ''}" data-theme="dark" aria-pressed="${state.theme !== 'light'}">Dark</button>
         <button class="btn ${state.theme === 'light' ? 'primary' : ''}" data-theme="light" aria-pressed="${state.theme === 'light'}">Light</button></div></div>
-      <div class="card"><h3>Main site</h3><p class="muted" style="margin:0">Your game saves automatically. This opens the main site in a new tab, and this tab stays open.</p>
-        <div class="actions"><a class="btn primary" href="https://wenothappy.com/" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Return to main site</a></div></div>
       <div class="card"><h3>Save</h3><p class="muted" style="margin:0">Last saved <span class="num" id="lastSaved">${new Date(state.savedAt).toLocaleTimeString()}</span></p>
         <div class="actions"><button class="btn primary" id="saveNow">Save now</button></div></div>
       <div class="card"><h3>Export backup</h3><textarea id="exportBox" readonly aria-label="Save code"></textarea>
@@ -2287,6 +2340,33 @@ function screenWorld() {
   return h;
 }
 
+
+function screenThieving() {
+  const lvl = skillInfo('thieving').level, act = state.activity, maxHp = maxHpNow();
+  const on = act && act.skill === 'thieving';
+  let h = skillHeader('thieving', SKILL_BLURB.thieving + ' Chances, damage, gold and loot are placeholders until they are balanced.');
+  const hp = on ? Math.floor(act.php) : maxHp;
+  h += `<div class="card" style="margin-bottom:14px"><div class="req">Health</div>
+    <div class="num" id="thiefHp">${hp} / ${maxHp} HP${on ? ` · caught ${act.caught || 0} of ${act.tries || 0}` : ''}</div>
+    <div class="bar"><i style="width:${(hp / maxHp * 100).toFixed(0)}%;background:var(--blood)"></i></div>
+    <div class="muted" style="font-size:13px">Food bag: ${foodCount()} food (eats at ${state.foodBag.eatAt}%). </div><button class="btn" data-go="fight" style="margin-top:6px">Food bag on Fight screen</button>
+    ${on && act.last ? `<div class="muted" style="font-size:14px">${act.last}</div>` : ''}</div>`;
+  h += `<div class="grid">`;
+  for (const a of Object.values(ACTIVITIES.thieving)) {
+    const locked = lvl < a.level, active = on && act.action === a.id;
+    const loot = [...a.loot.map(l => ITEMS[l[0]].name), 'Gold'];
+    h += `<div class="card ${active ? 'active' : ''} ${locked ? 'locked' : ''}">
+      <div><div class="req">${reqText(a)}</div><h3>${a.name}</h3></div>
+      <dl class="stats num"><dt>Time</dt><dd>${secs(a.duration)}</dd><dt>XP</dt><dd>${a.xp}</dd><dt>Success</dt><dd>${locked ? '-' : pct(thiefChance(a))}</dd><dt>Caught</dt><dd>${a.dmg[0]}-${a.dmg[1]} damage</dd><dt>Gold</dt><dd>${a.gold[0]}-${a.gold[1]}</dd></dl>
+      <details class="gemtable"><summary>Possible loot</summary><div class="muted" style="font-size:13px">${loot.join(', ')}</div></details>
+      ${active ? `<div class="bar"><i data-cardbar></i></div><button class="btn" data-stop>Stop</button>`
+        : locked ? `<button class="btn" disabled>Requires ${reqText(a)}</button>`
+        : `<button class="btn primary" data-start="thieving:${a.id}">Pickpocket</button>`}
+    </div>`;
+  }
+  return h + `</div>`;
+}
+
 function renderContent() {
   applyTheme(); ensureQuests();
   const s = SKILLS.find(x => x.id === screen);
@@ -2301,6 +2381,7 @@ function renderContent() {
   else if (s && s.id === 'cooking') h = screenCooking();
   else if (s && s.id === 'crafting') h = screenCrafting();
   else if (s && s.id === 'alchemy') h = screenAlchemy();
+  else if (s && s.id === 'thieving') h = screenThieving();
   else if (s && s.id === 'tailoring') h = screenTailoring();
   else if (s && s.built && ACTIVITIES[s.id]) h = screenGathering(s.id);
   else if (screen === 'bank') h = screenBank();
@@ -2332,7 +2413,7 @@ function frame() {
 }
 
 function tick() {
-  const sig = () => JSON.stringify([state.stats.actionsCompleted, !!state.activity, state.fight ? state.fight.enemy : null, state.fight ? foodCount() : 0]);
+  const sig = () => JSON.stringify([state.stats.actionsCompleted, state.activity?.tries || 0, !!state.activity, state.fight ? state.fight.enemy : null, state.fight ? foodCount() : 0]);
   const before = sig();
   advance(Date.now());
   if (sig() !== before) {
@@ -2362,7 +2443,7 @@ function showSummary(log) {
     const up = s0 && s1.levels[k] > s0.levels[k] ? `<span class="lvlup">Level ${s0.levels[k]} → ${s1.levels[k]}</span>` : `<span class="muted">Level ${s1.levels[k]}</span>`;
     return `<li><span>${skillName(k)} ${up}</span><b class="num">+${fmt(v)} xp</b></li>`;
   }).join('');
-  const stats = s0 ? `<li><span>Total level</span><b class="num">${s0.total} → ${s1.total}</b></li>
+  const stats = s0 ? `${log.caught ? `<li><span>Times caught</span><b class="num">${fmt(log.caught)}</b></li>` : ''}<li><span>Total level</span><b class="num">${s0.total} → ${s1.total}</b></li>
     <li><span>Actions completed</span><b class="num">${fmt(s0.actions)} → ${fmt(s1.actions)}</b></li>
     <li><span>Bank slots used</span><b class="num">${s0.bank} → ${s1.bank} / ${state.bank.capacity}</b></li>` : '';
   const sec = (title, body) => body ? `<h3 class="sum-h">${title}</h3><ul class="sum">${body}</ul>` : '';
@@ -2518,27 +2599,14 @@ function showStart(hadSave) {
   $('startPlay').focus();
 }
 function start(data) {
-  const liveState = !!(data && data.state);
-  const saved = liveState ? null : loadGame();
-  state = liveState ? migrate(data.state) : (saved || newState());
-
-  // Always paint the Continue/New game screen before attempting the main UI render.
-  // If an old or partially written save causes a rendering problem, players still get
-  // a visible recovery path instead of a blank page with only the menu button.
-  if (!liveState) showStart(!!saved);
-  try {
-    render();
-  } catch (err) {
-    console.error('DDI initial render failed:', err);
-    const content = $('content');
-    if (content) content.innerHTML = `<section class="note"><h2>We couldn't load this screen.</h2><p>Your local save has been kept. Try reloading the page. If the problem continues, use Account or your exported save to recover your progress.</p></section>`;
-  }
-  if (liveState) return begin();   // live update while playing: skip the title screen
+  const saved = data && data.state ? null : loadGame();
+  state = (data && data.state) ? migrate(data.state) : (saved || newState());
+  render();
+  if (data && data.state) return begin();   // live update while playing: skip the title screen
+  showStart(!!saved);
 }
 window.claude?.hot?.snapshot?.(() => ({ state }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../wnh-auth.js"></script>
 </body></html>
