@@ -556,6 +556,8 @@ body.md-cinematic-active #speedbtn{display:none!important}
   <a id="mainsite" href="https://wenothappy.com" target="_blank" rel="noopener">Return to main site</a>
 </div></div>
 <div class="vhs" aria-hidden="true"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../wnh-auth.js"></script>
 <script>
 const TYPES=['Fire','Water','Air','Earth','Lightning','Ice','Dark','Ghost'];
 const TCOL={Fire:'#ff7a45',Water:'#4fa8f0',Air:'#bfe8dc',Earth:'#c69a63',Lightning:'#ffe14d',Ice:'#9fe4ff',Dark:'#9a78c8',Ghost:'#d9c6f2'};
@@ -1803,8 +1805,24 @@ function cycleGameSpeed(){
   const button=document.getElementById('speedbtn');
   if(button)button.textContent=gameSpeed+'x';
 }
-try{const s=JSON.parse(localStorage.getItem('murkduel'));if(s){team=(s.team||[]).filter(i=>DEX[i]).slice(0,4);level=s.level??1}}catch(e){}
-const save=()=>{try{localStorage.setItem('murkduel',JSON.stringify({team,level}))}catch(e){}};
+let mainSaveStamp=0;
+try{const s=JSON.parse(localStorage.getItem('murkduel'));if(s){team=(s.team||[]).filter(i=>DEX[i]).slice(0,4);level=s.level??1;mainSaveStamp=Number(s.savedAt||0)}}catch(e){}
+let mainSaveChain=Promise.resolve();
+const save=()=>{
+  mainSaveStamp=Math.max(Date.now(),mainSaveStamp+1);
+  const data={v:1,savedAt:mainSaveStamp,team:team.slice(0,4),level};
+  try{localStorage.setItem('murkduel',JSON.stringify(data))}catch(e){}
+  if(window.WNH?.cloudSave){mainSaveChain=mainSaveChain.then(async()=>{
+    try{
+      const result=await window.WNH.cloudSave('murk-duels-main',data);
+      if(result.newerCloud&&Number(result.cloud?.savedAt||0)>mainSaveStamp){
+        const c=result.cloud;team=(c.team||[]).filter(i=>DEX[i]).slice(0,4);level=Number.isInteger(c.level)?c.level:1;mainSaveStamp=Number(c.savedAt||mainSaveStamp);
+        try{localStorage.setItem('murkduel',JSON.stringify(c))}catch(e){}
+        if(document.getElementById('m-battles'))showMenu();
+      }
+    }catch(e){console.warn('Murk Duels main cloud save failed:',e.message||e)}
+  })}
+};
 enemy=makeEnemy(team);
 const tags=t=>t.map(x=>`<span class="tag" style="background:${TCOL[x]}">${x}</span>`).join('');
 const img=i=>`<img class="mon" src="${SPR[i]}" alt="${DEX[i].name}">`;
@@ -2149,7 +2167,7 @@ function rogueSave(run){
     else{
       knownUid=u.id;
       if(data.savedAt===lastStamp)writeLocal({...data,uid:u.id});
-      try{await window.WNH.cloudSave(GAME_ID,data);saveNote='Saved to your account.'}
+      try{const result=await window.WNH.cloudSave(GAME_ID,data);saveNote=result.saved?'Saved to your account.':result.newerCloud?'A newer account save exists.':'Saved on this device. Log in to sync.'}
       catch(e){console.warn('Murk Duels cloud save failed:',e.message||e);saveNote=here+' Account save failed: '+(e.message||'no connection')}
     }
     showNote();
@@ -2374,13 +2392,26 @@ function launchCinematic(){
   frame();
 }
 
-// Build the normal menu first so its persistent controls are initialized and hidden.
-showMenu();
-// Then place the launch cinematic above the entire game UI.
-launchCinematic();
+// Restore account progression before opening the menu; local storage remains the fallback.
+async function bootMurkDuels(){
+  try{
+    if(window.WNH?.cloudLoad){
+      const cloud=await window.WNH.cloudLoad('murk-duels-main');
+      if(cloud&&Number(cloud.savedAt||0)>mainSaveStamp){
+        team=(cloud.team||[]).filter(i=>DEX[i]).slice(0,4);
+        level=Number.isInteger(cloud.level)?cloud.level:1;
+        mainSaveStamp=Number(cloud.savedAt||0);
+        try{localStorage.setItem('murkduel',JSON.stringify(cloud))}catch(e){}
+      }
+    }
+  }catch(e){console.warn('Murk Duels main cloud load failed:',e.message||e)}
+  enemy=makeEnemy(team);
+  showMenu();
+  // Keep the opening cinematic above the fully initialized game UI.
+  launchCinematic();
+}
+bootMurkDuels();
 
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../wnh-auth.js"></script>
 </body></html>
