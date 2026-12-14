@@ -2337,7 +2337,7 @@ function launchCinematic(){
 
   function cleanup(){
     window.removeEventListener('keydown',onKey,true);
-    root.removeEventListener('pointerdown',onPointerDown,true);
+    window.removeEventListener('pointerdown',onPointerDown,true);
     cancelAnimationFrame(raf);clearTimeout(cycleTimer);
     if(gameStage)gameStage.style.removeProperty('--px-smooth');
     pixelPass.remove();
@@ -2353,10 +2353,11 @@ function launchCinematic(){
   }
   function onPointerDown(e){
     if(ended)return;
-    e.preventDefault();e.stopPropagation();finish();
+    e.preventDefault();e.stopImmediatePropagation();finish();
   }
   window.addEventListener('keydown',onKey,true);
-  root.addEventListener('pointerdown',onPointerDown,true);
+  // Any click or tap anywhere in the viewport skips the opening cinematic.
+  window.addEventListener('pointerdown',onPointerDown,true);
   root.querySelector('#md-skip').addEventListener('click',finish);
 
   function replayAfterBattle(){
