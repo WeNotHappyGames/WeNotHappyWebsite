@@ -1589,7 +1589,7 @@ const MUSIC=(()=>{
   let ctx,out,sfx,sfxMuted=false,drive,verb,noise,timer=null,step=0,next=0,muted=false,live=[];
   /* seconds per step, set by the song that is playing */
   let S=60/152/4,song=0;
-  let levels={music:70,sfx:70};
+  let levels={music:15,sfx:15};
   try{Object.assign(levels,JSON.parse(localStorage.getItem('murkduels-levels')))}catch(e){}
   const musicGain=()=>muted?0:levels.music/70*.5,sfxGain=()=>sfxMuted?0:levels.sfx/70*2.2;
   try{muted=localStorage.getItem('murkduels-muted')==='1';sfxMuted=localStorage.getItem('murkduels-sfxmuted')==='1'}catch(e){}
@@ -1732,7 +1732,7 @@ const MUSIC=(()=>{
     win:t=>[[64,0],[67,.14],[71,.28],[76,.42],[77,.7],[76,.9]].forEach(([m,d],i)=>{T(t+d,hz(m),i>3?.5:.2,{g:.13});T(t+d,hz(m-12),.25,{type:'triangle',g:.18})}),
     lose:t=>[[64,0],[63,.3],[58,.6],[52,.95]].forEach(([m,d],i)=>{T(t+d,hz(m),i===3?1.4:.35,{type:'sawtooth',g:.13,vib:45});T(t+d,hz(m-13),i===3?1.4:.35,{g:.07})}),
   };
-  function wake(){try{if(!ctx)build(new (window.AudioContext||window.webkitAudioContext)());if(ctx.state==='suspended')ctx.resume();return true}catch(e){return false}}
+  function wake(){if(document.hidden)return false;try{if(!ctx)build(new (window.AudioContext||window.webkitAudioContext)());if(ctx.state==='suspended')ctx.resume();return true}catch(e){return false}}
   function schedule(){while(next<ctx.currentTime+.18){play(step,next);step++;next+=S}}
   return{
     sfx(name){if(sfxMuted||!SFX[name]||!wake())return;SFX[name](ctx.currentTime+.01)},
@@ -1758,11 +1758,37 @@ const MUSIC=(()=>{
     get song(){return song},
     toggle(){muted=!muted;try{localStorage.setItem('murkduels-muted',muted?'1':'0')}catch(e){}if(out)out.gain.value=musicGain();return muted},
     /* render a stretch of the loop without speakers */
-    async render(seconds,effect,which){if(which!==undefined)pick(which);const c=new OfflineAudioContext(1,44100*seconds,44100);const was=ctx;build(c);if(effect)SFX[effect](0);else for(let i=0,t=0;t<seconds-1;i++,t+=S)play(i,t);const b=await c.startRendering();ctx=was;return b.getChannelData(0)}
+    async render(seconds,effect,which){if(which!==undefined)pick(which);const c=new OfflineAudioContext(1,44100*seconds,44100);const was=ctx;build(c);if(effect)SFX[effect](0);else for(let i=0,t=0;t<seconds-1;i++,t+=S)play(i,t);const b=await c.startRendering();ctx=was;return b.getChannelData(0)},
+    pauseForHiddenTab(){
+      if(hiddenTabPaused)return;
+      hiddenTabPaused=true;
+      musicWasPlayingBeforeHidden=!!timer;
+      contextWasRunningBeforeHidden=!!ctx&&ctx.state==='running';
+      if(timer){clearInterval(timer);timer=null}
+      if(contextWasRunningBeforeHidden)ctx.suspend().catch(()=>{});
+    },
+    async resumeFromHiddenTab(){
+      if(!hiddenTabPaused||document.hidden)return;
+      hiddenTabPaused=false;
+      if(contextWasRunningBeforeHidden&&ctx&&ctx.state==='suspended'){
+        try{await ctx.resume()}catch(e){return}
+      }
+      if(document.hidden){hiddenTabPaused=true;return}
+      if(musicWasPlayingBeforeHidden&&ctx&&ctx.state==='running'&&!timer){
+        timer=setInterval(schedule,40);
+        schedule();
+      }
+      musicWasPlayingBeforeHidden=false;
+      contextWasRunningBeforeHidden=false;
+    }
   };
 })();
 document.addEventListener('click',e=>{if(e.target.closest('button,summary'))MUSIC.sfx('click')});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)MUSIC.stop(true);else if(document.getElementById('stage')&&!document.getElementById('again'))MUSIC.start(true)});
+let hiddenTabPaused=false,musicWasPlayingBeforeHidden=false,contextWasRunningBeforeHidden=false;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)MUSIC.pauseForHiddenTab();
+  else MUSIC.resumeFromHiddenTab();
+});
 
 const app=document.getElementById('app');
 /* which way each side-view sprite is drawn; all others look straight ahead */
