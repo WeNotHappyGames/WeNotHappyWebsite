@@ -320,7 +320,7 @@ aside{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);max-height:ca
 .fighter:not(.gone) img{animation:bob 2.4s ease-in-out infinite}.fighter.p1 img{animation-delay:-1.2s}
 @keyframes bob{50%{translate:0 -5px}}
 details{margin-top:10px}summary{cursor:pointer;color:var(--dim)}
-.log{font-size:13px;line-height:1.35;margin-top:8px}.log:empty{display:none}.log h3{font-size:13px;margin:0 0 4px;opacity:.7}.log div{padding:4px 0;border-top:1px solid rgba(255,255,255,.1)}.log div~div{opacity:.75}.log b{color:#ffb0c8}
+.log{font-size:13px;line-height:1.35;margin-top:8px}.log:empty{display:none}.log h3{font-size:13px;margin:0 0 4px;opacity:.7}.log div{padding:4px 0;border-top:1px solid rgba(255,255,255,.1)}.log div~div{opacity:.75}.log b{color:#ffb0c8}.log b.dmg{text-shadow:1px 1px 0 var(--edge),-1px 1px 0 var(--edge),1px -1px 0 var(--edge),-1px -1px 0 var(--edge)}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;font-size:12px;margin-top:8px}td,th{border:1px solid var(--line);padding:3px 7px;text-align:center}
 @media(max-width:760px){.logo{width:200px}.draft{grid-template-columns:minmax(0,1fr)}.draft>aside{position:static;max-height:none;overflow:visible}.grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}.card .nm{font-size:11px}.hud{padding:5px 7px}.hud .nm{font-size:19px}h1{font-size:38px}.fighter.p0{height:42%;bottom:9%}.fighter.p1{height:36%;top:22%}.pad.p1{top:50%}}
@@ -332,6 +332,7 @@ table{border-collapse:collapse;font-size:12px;margin-top:8px}td,th{border:1px so
 .panel,.deckbox,.msg{position:relative;padding:4px}
 .panel::after,.msg::after,.deckbox::after,.hud::after{content:"";position:absolute;width:38px;height:28px;top:-24px;right:-20px;background:var(--eyes) center/contain no-repeat;pointer-events:none}
 .deckbox{margin-top:8px}
+.cmdbar.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:stretch}.cmdbar.main .msg{margin:10px 0 0;font-size:21px;min-height:0}.cmdbar.main .deckbox{margin:10px 0 0}.cmdbar.main{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}.cmdbar.main .deckbox,.cmdbar.main .msg{border-width:10px!important;border-image-width:10px!important;padding:0!important}.cmdbar.main .primary{font-size:17px!important}.mainmenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.mainmenu button{font-size:13px;min-height:0;min-width:0;padding:0;border-width:8px!important;border-image-width:8px!important;overflow:hidden;white-space:nowrap}.cmdbar.main .primary{font-size:20px;padding:0 2px}#keep,#psw{font-size:16px}
 .msg{margin:10px 0 4px;min-height:72px;justify-content:center;text-align:center}
 .hud{border-width:12px;border-image-width:12px;padding:0 2px;text-align:center}
 .hud.p0{right:12px}.hud.p1{left:10px;top:14px}
@@ -379,6 +380,34 @@ body{text-shadow:1px 0 rgba(255,40,110,.3),-1px 0 rgba(60,220,255,.25)}
 .vhs::before{content:"";position:absolute;left:0;right:0;height:90px;top:-100px;background:linear-gradient(transparent,rgba(255,255,255,.06),transparent);animation:track 9s linear infinite}
 @keyframes track{to{top:110%}}
 .vhs::after{content:"";position:absolute;inset:-100px;opacity:.09;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain .6s steps(4) infinite}
+.team.mini button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:2px;position:relative}.team.mini img{width:34px;height:34px;image-rendering:pixelated}.team.mini .mn{font-size:11px;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis}.mu{font-size:13px;line-height:1;text-shadow:none;letter-spacing:-2px}.mu.up{color:var(--good)}.mu.dn{color:var(--bad)}.team small{display:block;font-size:11px;line-height:1.25;margin-top:2px}.sides{justify-content:center;margin-bottom:6px}.sidenote{text-align:center;margin:0 0 4px;font-size:12px}
+body:has(#stage) .msg::after,body:has(#stage) .deckbox::after,body:has(#stage) .panel::after,body:has(#stage) .hud::after{display:none!important}
+/* one-screen battle: nothing in a battle scrolls; the arena takes whatever height is left */
+body:has(#stage):not(.md-cinematic-active){height:100dvh;overflow:hidden;padding-top:max(6px,env(safe-area-inset-top,0px));padding-bottom:max(6px,env(safe-area-inset-bottom,0px))}
+body:has(#stage):not(.md-cinematic-active) main#app{height:100%;display:flex;flex-direction:column;gap:4px;max-width:760px}
+body:has(#stage):not(.md-cinematic-active) #stage{flex:1 1 0;min-height:150px;height:auto!important;max-height:none}
+body:has(#stage):not(.md-cinematic-active) .cmdbar{flex:none}
+body:has(#stage):not(.md-cinematic-active) .msg{margin:6px 0 0;min-height:0}
+body:has(#stage):not(.md-cinematic-active) .deckbox{margin:6px 0 0}
+body:has(#stage):not(.md-cinematic-active) .under{flex:0 1 auto;min-height:0;overflow:hidden}
+body:has(#stage):not(.md-cinematic-active) .log{max-height:4.1em;overflow:hidden;margin-top:2px;font-size:12px}
+body:has(#stage):not(.md-cinematic-active) .log h3{display:none}
+body:has(#stage):not(.md-cinematic-active) .log div{padding:2px 0}
+body:has(#stage):not(.md-cinematic-active) .under details{margin-top:2px;text-align:center}
+body:has(#stage):not(.md-cinematic-active) .cmds{gap:4px}
+body:has(#stage):not(.md-cinematic-active) .cmds .move small:nth-of-type(2){display:none}
+body:has(#stage):not(.md-cinematic-active) .move strong{font-size:18px}
+body:has(#stage):not(.md-cinematic-active) .deckbox button{min-height:0}
+body:has(#stage):not(.md-cinematic-active) .cmdbar.sub{display:block}
+body:has(#stage):not(.md-cinematic-active) .cmdbar.sub .msg,body:has(#stage):not(.md-cinematic-active) .cmdbar.sub~.under{display:none}
+body:has(#stage):not(.md-cinematic-active) .cmdbar.sub .deckbox{margin-top:0}
+body:has(#stage):not(.md-cinematic-active) .cmdbar.info{flex:1 1 auto;min-height:0}
+body:has(#cmdbar.info):not(.md-cinematic-active) #stage{display:none}
+body:has(#cmdbar.info):not(.md-cinematic-active) .cmdbar .deckbox{height:100%;overflow:hidden;font-size:12px}
+.infobody{margin-top:4px}.infobody .row img{width:56px}.infobody h3{font-size:22px}.infobody .stats{margin:4px 0;gap:1px 8px}.infobody .stats b{height:5px}.infobody p{margin:3px 0!important;font-size:12px;text-align:left}.infobody .mvl{padding:2px 0;font-size:11px;text-align:left}.infobody .mvl .tag{margin-right:3px}
+body:has(#stage):not(.md-cinematic-active) .cmds .move small:first-of-type{font-size:10px;line-height:1.2}
+body:has(#stage):not(.md-cinematic-active) .cmds .move{padding:0}
+body:has(#stage):not(.md-cinematic-active) .cmdbar.sub .backbtn{font-size:16px!important;min-height:0}
 @keyframes grain{25%{transform:translate(30px,-20px)}50%{transform:translate(-25px,35px)}75%{transform:translate(40px,15px)}}
 @media(max-width:760px){.fighter.p0{height:42%;left:25%;bottom:4%}.fighter.p1{height:32%;top:auto;right:24%;bottom:28%}.pad.p1{top:auto;bottom:26%}}
 /* health readouts float with no box, so the murks stay visible */
@@ -508,8 +537,8 @@ body>#pause{position:fixed!important}
 #bno{position:absolute;z-index:34;top:14px;right:58px;font:24px/1.2 var(--disp);color:var(--ink);text-shadow:1px 1px 0 var(--edge),-1px -1px 0 var(--edge),0 0 6px var(--edge);pointer-events:none}
 /* Speed control is a native child of the battle stage; it never moves the pause controls. */
 #speedbtn{position:absolute!important;z-index:36!important;top:8px!important;right:56px!important;min-width:48px!important;height:40px!important;padding:4px 8px!important;font:20px/1 var(--disp)!important}
-#stage:has(#bno) #speedbtn{right:150px!important;top:8px!important}
-@media(max-width:760px){#stage:has(#bno) #speedbtn{right:220px!important}}
+#stage:has(#bno) #speedbtn{right:218px!important;top:8px!important}
+@media(max-width:760px){#stage:has(#bno) #speedbtn{right:218px!important}}
 body.md-cinematic-active #speedbtn{display:none!important}
 .rbox{max-width:520px;margin:12px auto;text-align:center}
 .rbox .rrow{display:flex;gap:12px;align-items:center;text-align:left;margin:8px 0}
@@ -1819,6 +1848,7 @@ const app=document.getElementById('app');
 /* which way each side-view sprite is drawn; all others look straight ahead */
 const FACES_RIGHT=[145,151,152,156,165,168,171,174,178,120,121,122,124,1,2,5,8,9,10,11,13,14,17,18,19,20,21,22,25,29,31,32,34,35,41,46,48,49,53,59,60,61,64,66,75,78,79,84,87,92,97,105,109,114],FACES_LEFT=[147,148,162,164,169,172,175,176,179,182,185,186,187,189,191,123,127,129,130,133,134,135,141,142,143,3,16,27,28,36,37,42,43,44,45,51,80,90,94,100,108,118,57];
 let paused=false,scene=Math.floor(Math.random()*13),team=[],view=0,enemy=[],filter='',level=1,B=null,busy=false,skip=null,menu='moves',shown=null,history=[],gen=0,RUN=null,cinematicAutoplay=false;
+let incoming=null,decided=false,infoWho=0; /* the enemy's next murk, shown to the player before it enters */
 const GAME_SPEEDS=[1,1.5,2];
 let gameSpeed=1;
 try{const savedSpeed=Number(localStorage.getItem('murkduels-game-speed'));if(GAME_SPEEDS.includes(savedSpeed))gameSpeed=savedSpeed}catch(e){}
@@ -1852,6 +1882,9 @@ const img=i=>`<img class="mon" src="${SPR[i]}" alt="${DEX[i].name}">`;
 const meta=m=>`${m.p?'Power '+m.p+(m.hits?' x'+m.hits.join('-'):''):'Status'} · ${m.acc}% hit`;
 const chg=n=>`${n} charge${n===1?'':'s'}`;
 
+/* custom matches: once the player picks the enemy murks, nothing rerolls them unless asked */
+let customEnemy=false,pickSide=0;
+const reroll=()=>{if(!customEnemy)enemy=makeEnemy(team)};
 function detail(i){const d=DEX[i];
   return `<div class="row"><div style="width:92px">${img(i)}</div><div><h3>${d.name}</h3>${tags(d.types)}</div></div>
   <div class="stats">${[['HP',d.hp,320],['ATK',d.atk,120],['DEF',d.def,120],['SPD',d.spd,120]].map(([k,v,mx])=>`<span>${k}</span><span><b style="width:${v/mx*100}%"></b></span><span>${v}</span>`).join('')}</div>
@@ -1888,34 +1921,50 @@ function draft(){
   byId('pause').hidden=true;
   document.body.append(byId('pausebtn'),byId('pause'));
   const y=window.scrollY;
+  const side=pickSide?enemy:team,who=pickSide?'enemy team':'team';
+  const slots=(arr,n)=>[0,1,2,3].map(k=>arr[k]!==undefined?`<button class="slot" data-drop="${arr[k]}" data-from="${n}" title="Remove ${DEX[arr[k]].name}">${img(arr[k])}</button>`:'<div class="slot empty"></div>').join('');
   const list=DEX.map((d,i)=>i).filter(i=>!filter||DEX[i].types.includes(filter));
-  app.innerHTML=`<header><h1><img class="logo" src="${LOGO}" alt="Murk Duels"></h1><button class="tomenu" id="home">Main menu</button><p class="dim">Pick 4. Your first pick leads.</p></header>
+  app.innerHTML=`<header><h1><img class="logo" src="${LOGO}" alt="Murk Duels"></h1><button class="tomenu" id="home">Main menu</button><p class="dim">Pick 4. Your first pick leads. You can pick the enemy murks too.</p></header>
   <div class="draft"><section class="panel gridbox">
+    <div class="row sides" role="group" aria-label="Who are you picking for"><button data-side="0" aria-pressed="${!pickSide}" class="chipf">Your team ${team.length}/4</button><button data-side="1" aria-pressed="${!!pickSide}" class="chipf">Enemy team ${enemy.length}/4</button></div>
+    ${pickSide?`<p class="dim sidenote">${customEnemy?'Tap murks to build the enemy team.':'The enemy is random. Tap a murk to start picking your own.'}</p>`:''}
     <div class="row">${['',...TYPES.filter(t=>DEX.some(d=>d.types.includes(t)))].map(t=>`<button data-f="${t}" aria-pressed="${filter===t}" class="chipf">${t||'All'}</button>`).join('')}</div>
-    <div class="grid">${list.map(i=>{const k=team.indexOf(i);return `<button class="card ${k>=0?'picked':''} ${view===i?'view':''}" data-m="${i}">${img(i)}<span class="nm">${DEX[i].name}</span><span class="dots">${DEX[i].types.map(t=>`<i style="background:${TCOL[t]}" title="${t}"></i>`).join('')}</span>${k>=0?`<span class="n">${k+1}</span>`:''}</button>`}).join('')}</div>
+    <div class="grid">${list.map(i=>{const k=side.indexOf(i);return `<button class="card ${k>=0?'picked':''} ${view===i?'view':''}" data-m="${i}">${img(i)}<span class="nm">${DEX[i].name}</span><span class="dots">${DEX[i].types.map(t=>`<i style="background:${TCOL[t]}" title="${t}"></i>`).join('')}</span>${k>=0?`<span class="n">${k+1}</span>`:''}</button>`}).join('')}</div>
     ${chart()}
   </section>
   <aside>
     <div class="panel"><h2>Your team ${team.length}/4</h2>
-      <div class="slots" style="margin:8px 0">${[0,1,2,3].map(k=>team[k]!==undefined?`<button class="slot" data-drop="${team[k]}" title="Remove ${DEX[team[k]].name}">${img(team[k])}</button>`:`<div class="slot empty"></div>`).join('')}</div>
+      <div class="slots" style="margin:8px 0">${slots(team,0)}</div>
       <div class="row"><button id="rand">Random team</button><button id="clear" ${team.length?'':'disabled'}>Clear</button></div></div>
-    <div class="panel"><div class="row"><h2>Enemy team</h2><span class="sp"></span><button id="reroll">New enemy</button></div>
-      <div class="slots" style="margin:8px 0">${enemy.map(i=>`<button class="slot" data-peek="${i}" title="${DEX[i].name}">${img(i)}</button>`).join('')}</div>
-      <div class="row"><label for="lvl">Opponent AI</label><select id="lvl">${['Easy','Normal','Hard'].map((n,i)=>`<option value="${i}" ${i===level?'selected':''}>${n}</option>`).join('')}</select><span class="sp"></span><button class="primary" id="fight" ${team.length===4?'':'disabled'}>Fight</button></div></div>
-    <div class="panel">${detail(view)}<button id="toggle" style="margin-top:8px;width:100%" ${team.length===4&&!team.includes(view)?'disabled':''}>${team.includes(view)?'Remove from team':team.length===4?'Team is full':'Add to team'}</button></div>
+    <div class="panel"><h2>Enemy team ${enemy.length}/4</h2>
+      <div class="slots" style="margin:8px 0">${slots(enemy,1)}</div>
+      <div class="row" style="margin-bottom:8px"><button id="reroll">Random enemy</button><button id="eclear" ${enemy.length?'':'disabled'}>Clear</button></div>
+      <div class="row"><label for="lvl">Opponent AI</label><select id="lvl">${['Easy','Normal','Hard'].map((n,i)=>`<option value="${i}" ${i===level?'selected':''}>${n}</option>`).join('')}</select><span class="sp"></span><button class="primary" id="fight" ${team.length===4&&enemy.length===4?'':'disabled'}>Fight</button></div></div>
+    <div class="panel">${detail(view)}<button id="toggle" style="margin-top:8px;width:100%" ${side.length===4&&!side.includes(view)&&!(pickSide&&!customEnemy)?'disabled':''}>${side.includes(view)&&!(pickSide&&!customEnemy)?'Remove from '+who:side.length===4&&!(pickSide&&!customEnemy)?'Team is full':'Add to '+who}</button></div>
   </aside></div>`;
   window.scrollTo(0,y);
-  const toggle=i=>{const k=team.indexOf(i);if(k>=0)team.splice(k,1);else if(team.length<4){team.push(i);if(enemy.includes(i))enemy=makeEnemy(team)}save();draft()};
+  const toggle=(i,n=pickSide)=>{
+    if(n){
+      if(!customEnemy){customEnemy=true;enemy=[]}  /* first hand pick replaces the random team */
+      const k=enemy.indexOf(i);if(k>=0)enemy.splice(k,1);else if(enemy.length<4)enemy.push(i);
+    }else{
+      const k=team.indexOf(i);if(k>=0)team.splice(k,1);else if(team.length<4){team.push(i);if(enemy.includes(i))reroll()}
+      save();
+    }
+    draft()};
   app.querySelectorAll('[data-f]').forEach(e=>e.onclick=()=>{filter=e.dataset.f;draft()});
-  /* first tap shows details, second tap adds or removes */
-  app.querySelectorAll('[data-m]').forEach(e=>e.onclick=()=>{const i=+e.dataset.m;if(view===i)toggle(i);else{view=i;if(!team.includes(i)&&team.length<4)toggle(i);else draft()}});
-  app.querySelectorAll('[data-drop]').forEach(e=>e.onclick=()=>toggle(+e.dataset.drop));
-  app.querySelectorAll('[data-peek]').forEach(e=>e.onclick=()=>{view=+e.dataset.peek;draft()});
+  app.querySelectorAll('[data-side]').forEach(e=>e.onclick=()=>{pickSide=+e.dataset.side;draft()});
+  /* a tap shows details and adds; tapping the same murk again removes it */
+  app.querySelectorAll('[data-m]').forEach(e=>e.onclick=()=>{const i=+e.dataset.m,fresh=pickSide&&!customEnemy,on=side.includes(i)&&!fresh;
+    if(view===i){view=i;toggle(i)}else{view=i;if(!on&&(side.length<4||fresh))toggle(i);else draft()}});
+  app.querySelectorAll('[data-drop]').forEach(e=>e.onclick=()=>{const i=+e.dataset.drop,n=+e.dataset.from;view=i;
+    if(n&&!customEnemy){customEnemy=true;enemy.splice(enemy.indexOf(i),1);draft()}else toggle(i,n)});
   const $=id=>document.getElementById(id);
   $('toggle').onclick=()=>toggle(view);
-  $('rand').onclick=()=>{team=makeEnemy([]);enemy=makeEnemy(team);view=team[0];save();draft()};
+  $('rand').onclick=()=>{team=makeEnemy([]);reroll();view=team[0];save();draft()};
   $('clear').onclick=()=>{team=[];save();draft()};
-  $('reroll').onclick=()=>{enemy=makeEnemy(team);draft()};
+  $('reroll').onclick=()=>{customEnemy=false;enemy=makeEnemy(team);draft()};
+  $('eclear').onclick=()=>{customEnemy=true;enemy=[];pickSide=1;draft()};
   $('lvl').onchange=e=>{level=+e.target.value;save()};
   $('fight').onclick=fight;
   $('home').onclick=showMenu;
@@ -1927,14 +1976,14 @@ function fight(){
   B=RUN?rogueMake(RUN):newBattle(team,enemy);
   if(!RUN)B.bags[0]=duelBag(B.sides[1].team);
   /* random scene, never the same twice in a row */
-  scene=(scene+1+Math.floor(Math.random()*(BGS.length-1)))%BGS.length;busy=false;menu='moves';history=[];gen++;
+  scene=(scene+1+Math.floor(Math.random()*(BGS.length-1)))%BGS.length;busy=false;menu='moves';history=[];incoming=null;decided=false;gen++;
   /* the old stage is about to be replaced: move the pause controls out first so they are not deleted with it */
   document.body.append(byId('pausebtn'),byId('pause'));
   app.innerHTML=`<div class="stage" id="stage"><img class="bgimg${scene>3?' wide':''}" src="${BGS[scene]}" alt=""><button id="speedbtn" type="button" aria-label="Battle speed">1x</button><div class="pad p0"></div><div class="pad p1"></div>
     <canvas id="vfx" aria-hidden="true"></canvas><div class="fighter p1 gone" id="f1"><img alt=""></div><canvas id="drip" aria-hidden="true"></canvas><div class="fighter p0 gone" id="f0"><img alt=""></div>
     <div class="hud p1" id="h1" hidden></div><div class="hud p0" id="h0" hidden></div></div>
-    <div class="msg" id="msg" aria-live="polite"></div><div class="deckbox" id="deck"></div>
-    <div class="log" id="log"></div>${chart()}`;
+    <div class="cmdbar main" id="cmdbar"><div class="msg" id="msg" aria-live="polite"></div><div class="deckbox" id="deck"></div></div>
+    <div class="under"><div class="log" id="log"></div>${chart()}</div>`;
   const battleStage=$('#stage');
   const speedButton=$('#speedbtn');
   speedButton.textContent=gameSpeed+'x';
@@ -1971,9 +2020,9 @@ function record(e,fx){
   if(!cur||fx.lunge!==undefined||fx.cast!==undefined||fx.enter!==undefined||fx.item!==undefined){
     if(!e.msg)return;
     history.push(cur={head:e.msg,hits:0,dmg:0,who:'',notes:[]});if(history.length>5)history.shift()}
-  else if(fx.dmg&&fx.type){const t=e.sides[fx.hit];cur.dmg+=fx.dmg;cur.hits++;cur.who=DEX[t.team[t.a].id].name;if(fx.crit)cur.notes.push('Critical hit!')}
+  else if(fx.dmg&&fx.type){const t=e.sides[fx.hit];cur.dmg+=fx.dmg;cur.type=fx.type;cur.hits++;cur.who=DEX[t.team[t.a].id].name;if(fx.crit)cur.notes.push('Critical hit!')}
   else if(e.msg&&!/^Hit \d/.test(e.msg))cur.notes.push(fx.dmg?`${e.msg.replace(/[.!]$/,'')} (${fx.dmg} damage).`:e.msg);
-  $('#log').innerHTML='<h3>Battle log</h3>'+history.slice().reverse().map(x=>`<div>${x.head}${x.dmg?` <b>${x.dmg} damage</b> to ${x.who}${x.hits>1?` (${x.hits} hits)`:''}.`:''} ${x.notes.join(' ')}</div>`).join('');
+  $('#log').innerHTML='<h3>Battle log</h3>'+history.slice().reverse().map(x=>`<div>${x.head}${x.dmg?` <b class="dmg" style="color:${TCOL[x.type]||'#ffb0c8'}">${x.dmg} damage</b> to ${x.who}${x.hits>1?` (${x.hits} hits)`:''}.`:''} ${x.notes.join(' ')}</div>`).join('');
 }
 async function play(events){
   const g=gen;busy=true;deck();
@@ -2012,7 +2061,13 @@ async function play(events){
     return;
   }
   /* enemy replaces its fallen monster first */
-  if(B.winner===null&&act(B,1).hp<=0&&act(B,0).hp>0)return play(replace(B,1,bestSwitch(B,1,aiLvl())));
+  if(B.winner===null&&act(B,1).hp<=0&&act(B,0).hp>0){
+    if(incoming===null)incoming=bestSwitch(B,1,aiLvl());
+    if(!decided){ /* let the player see who is coming and swap in a better answer */
+      busy=false;menu='preview';deck();
+      const f=B.sides[1].team[incoming];$('#msg').textContent=`Enemy is about to send out ${DEX[f.id].name} (${DEX[f.id].types.join('/')}). Will you switch?`;return}
+    const n=incoming;incoming=null;decided=false;return play(replace(B,1,n));
+  }
   busy=false;
   menu=B.winner===null&&act(B,0).hp<=0?'forced':'moves';
   deck();
@@ -2022,6 +2077,14 @@ function turn(a){
   if(busy)return;
   play(playTurn(B,a,choose(B,1,aiLvl())));
 }
+/* bench matchup as arrows: +1 for each of hitting it super effectively and resisting it, -1 for the reverse */
+function matchup(m,foeMon){
+  const ft=DEX[foeMon.id].types,mt=DEX[m.id].types;
+  const off=Math.max(0.01,...DEX[m.id].moves.filter(n=>M[n].p&&M[n].t).map(n=>typeMult(M[n].t,ft)));
+  const def=Math.max(...ft.map(t=>typeMult(t,mt)));
+  const sc=(off>1.01?1:off<.99?-1:0)+(def<.99?1:def>1.01?-1:0);
+  return sc>0?`<b class="mu up">${'▲'.repeat(sc)}</b>`:sc<0?`<b class="mu dn">${'▼'.repeat(-sc)}</b>`:'';
+}
 function deck(){
   const d=$('#deck');if(!d)return;
   if(busy){d.innerHTML=`<button id="skip" style="width:100%">Next ▸</button>`;$('#skip').onclick=()=>skip&&skip();return}
@@ -2029,14 +2092,19 @@ function deck(){
   if(B.winner!==null){
     MUSIC.stop();
     d.innerHTML=`<div class="row"><h2>${['Victory','Defeat','Draw'][B.winner]}</h2><span class="dim">${B.turn} turns</span><span class="sp"></span><button id="again">Rematch</button><button id="new">New enemy</button><button class="primary" id="back">Change team</button></div>`;
-    $('#again').onclick=fight;$('#new').onclick=()=>{enemy=makeEnemy(team);fight()};$('#back').onclick=()=>{enemy=makeEnemy(team);draft()};return}
+    $('#again').onclick=fight;$('#new').onclick=()=>{customEnemy=false;enemy=makeEnemy(team);fight()};$('#back').onclick=()=>{reroll();draft()};return}
   const me=act(B,0),foe=act(B,1),dd=DEX[me.id];
+  const bar=$('#cmdbar');if(bar){const main=menu==='moves'||menu==='preview';bar.classList.toggle('main',main);bar.classList.toggle('sub',!main);bar.classList.toggle('info',menu==='info')}
   if(menu==='moves'){
+    $('#msg').textContent=`What will ${dd.name} do?`;
+    d.innerHTML=`<div class="mainmenu"><button id="fi" class="primary">Fight</button><button id="bag" ${B.bags[0].length?'':'disabled'}>Bag</button><button id="sw" ${canSwitch(B,0)?'':'disabled'}>Murks</button><button id="info">Info</button></div>${canSwitch(B,0)?'':'<p class="dim center" style="margin:4px 0 0;font-size:11px">Held in place.</p>'}`;
+    $('#fi').onclick=()=>{menu='fight';deck()};
+    $('#sw').onclick=()=>{menu='switch';deck()};$('#bag').onclick=()=>{menu='items';deck()};$('#info').onclick=()=>{infoWho=0;menu='info';deck()};
+  }else if(menu==='fight'){
     d.innerHTML=`<div class="cmds">${(usable(me)[0]==='Last Gasp'?['Last Gasp']:dd.moves).map(n=>{const m=M[n],x=typeMult(m.t,DEX[foe.id].types),left=me.pp[n];return `<button class="move" data-mv="${n}" ${left===0||(M[n].once&&me.last===n)?'disabled':''}><strong><i style="background:${TCOL[m.t]||'var(--dim)'}"></i>${n}</strong>${left===undefined?'':`<em class="${left<=1?'low':''}">${left}/${m.uses+(me.perks.includes('stock')?2:0)}</em>`}<small>${m.t||'Typeless'} · ${meta(m)}</small><small>${m.d}</small>${m.p?`<small>${x>1.01?'<span style="color:var(--good)">▲ Super effective</span>':x<.99?'<span style="color:var(--bad)">▼ Resisted</span>':'Normal damage'}</small>`:''}</button>`}).join('')}</div>
-    <div class="row" style="margin-top:8px"><button id="sw" ${canSwitch(B,0)?'':'disabled'}>Switch murk</button><button id="bag" ${B.bags[0].length?'':'disabled'}>Items (${B.bags[0].length})</button><button id="info">Inspect both</button>${canSwitch(B,0)?'':'<span class="dim">You are held in place.</span>'}</div>
-    <p class="dim" style="margin:8px 0 0"><strong>${dd.ab}</strong> (${chg(me.ab)} left): ${dd.abText}<br><strong>Enemy ${DEX[foe.id].ab}</strong> (${chg(foe.ab)} left): ${DEX[foe.id].abText}</p>`;
+    <div class="center" style="margin-top:8px"><button id="bk" class="primary backbtn">◂ Back</button></div>`;
+    $('#bk').onclick=()=>{menu='moves';deck()};
     d.querySelectorAll('[data-mv]').forEach(e=>e.onclick=()=>turn({move:e.dataset.mv}));
-    $('#sw').onclick=()=>{menu='switch';deck()};$('#bag').onclick=()=>{menu='items';deck()};$('#info').onclick=()=>{menu='info';deck()};
   }else if(menu==='items'){
     const bag=B.bags[0],kinds=[...new Set(bag)];
     d.innerHTML=`<div class="center"><button id="bk" class="primary backbtn">◂ Back</button></div><div class="cmds" style="margin-top:8px">${kinds.map(k=>{const it=ITEMS[k],n=bag.filter(x=>x===k).length;return `<button class="move item" data-it="${k}" ${(it.revive?B.sides[0].team.some(m=>m.hp<=0):itemHelps(it,me))?'':'disabled'}><img src="${ITEMICON[it.icon]}" alt=""><strong>${it.name}${n>1?' x'+n:''}</strong><small>${it.d}</small></button>`}).join('')}</div>`;
@@ -2047,13 +2115,19 @@ function deck(){
     d.querySelectorAll('[data-rv]').forEach(e=>e.onclick=()=>{menu='moves';turn({item:B.bags[0].findIndex(k=>ITEMS[k].revive),target:+e.dataset.rv})});
     $('#bk').onclick=()=>{menu='items';deck()};
   }else if(menu==='info'){
-    d.innerHTML=`<div class="center"><button id="bk" class="primary backbtn">◂ Back</button></div><div class="cmds" style="margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))"><div class="panel">${detail(me.id)}</div><div class="panel">${detail(foe.id)}</div></div>`;
+    const m=infoWho?foe:me;
+    d.innerHTML=`<div class="row" style="justify-content:center"><button class="${infoWho?'':'primary'}" id="iy">Yours</button><button class="${infoWho?'primary':''}" id="ie">Enemy</button><button id="bk">◂ Back</button></div><div class="infobody">${detail(m.id)}</div>`;
+    $('#iy').onclick=()=>{infoWho=0;deck()};$('#ie').onclick=()=>{infoWho=1;deck()};
     $('#bk').onclick=()=>{menu='moves';deck()};
+  }else if(menu==='preview'){
+    d.innerHTML=`<div class="row" style="justify-content:center"><button id="psw" class="primary" ${canSwitch(B,0)?'':'disabled'}>Switch murk</button><button id="keep">Keep ${DEX[me.id].name}</button></div>`;
+    $('#keep').onclick=()=>{decided=true;menu='moves';play([])};
+    $('#psw').onclick=()=>{menu='pswitch';deck()};
   }else{
-    const forced=menu==='forced';
-    d.innerHTML=`<div class="team">${B.sides[0].team.map((m,i)=>`<button data-sw="${i}" ${m.hp<=0||i===B.sides[0].a?'disabled':''}>${img(m.id)}<strong>${DEX[m.id].name}</strong><br>${tags(DEX[m.id].types)}<br>${m.hp}/${m.max}${m.status?' · '+{rot:'BURN',snare:'SNARED',poison:'POISON',para:'PARALYZED'}[m.status].toLowerCase():''}</button>`).join('')}</div>${forced?'<p>Your murk fell. Pick the next one.</p>':'<div class="center" style="margin-top:8px"><button id="bk" class="primary backbtn">◂ Back</button></div>'}`;
-    d.querySelectorAll('[data-sw]').forEach(e=>e.onclick=()=>{const i=+e.dataset.sw;if(forced){menu='moves';play(replace(B,0,i))}else turn({swap:i})});
-    if(!forced)$('#bk').onclick=()=>{menu='moves';deck()};
+    const forced=menu==='forced',free=forced||menu==='pswitch',vs=menu==='pswitch'||menu==='preview'?B.sides[1].team[incoming]:foe;
+    d.innerHTML=`<div class="team mini">${B.sides[0].team.map((m,i)=>`<button data-sw="${i}" ${m.hp<=0||i===B.sides[0].a?'disabled':''}><img src="${SPR[m.id]}" alt=""><span class="mn">${DEX[m.id].name}</span>${m.hp>0&&i!==B.sides[0].a&&vs?matchup(m,vs):''}</button>`).join('')}</div>${forced?`<p class="center">Your murk fell. Pick the next one.</p>`:`<div class="center" style="margin-top:8px"><button id="bk" class="primary backbtn">◂ Back</button></div>`}`;
+    d.querySelectorAll('[data-sw]').forEach(e=>e.onclick=()=>{const i=+e.dataset.sw;if(free){if(menu==='pswitch')decided=true;menu='moves';play(replace(B,0,i))}else turn({swap:i})});
+    if(!forced)$('#bk').onclick=()=>{menu=menu==='pswitch'?'preview':'moves';deck()};
   }
 }
 /* ---------- pause menu ---------- */
@@ -2085,8 +2159,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setPause(!paused)});
 for(const k of ['music','sfx']){const r=byId('vol-'+k);r.value=MUSIC.level(k);r.oninput=()=>MUSIC.setLevel(k,+r.value);r.onchange=()=>{if(k==='sfx')MUSIC.sfx('heal')}}
 byId('mute').onclick=()=>{MUSIC.toggle();toggles()};
 byId('mutefx').onclick=()=>{MUSIC.toggleSfx();toggles()};
-byId('quit').onclick=()=>{MUSIC.stop(true);setPause(false);enemy=makeEnemy(team);draft()};
-byId('tomenu').onclick=()=>{MUSIC.stop(true);setPause(false);enemy=makeEnemy(team);showMenu()};
+byId('quit').onclick=()=>{MUSIC.stop(true);setPause(false);reroll();draft()};
+byId('tomenu').onclick=()=>{MUSIC.stop(true);setPause(false);reroll();showMenu()};
 /*ROGUE-START*/
 /* ================= ROGUELIKE ================= */
 const RG={
@@ -2282,6 +2356,10 @@ function rogueLabel(){
   if(!RUN)return;
   RUN.stage='battle';rogueSave(RUN);
   const e=document.createElement('div');e.id='bno';e.textContent='Battle '+RUN.n;document.getElementById('stage').append(e);
+  /* keep the speed button snug against the label, whatever its width */
+  const place=()=>{const sp=document.getElementById('speedbtn'),st=document.getElementById('stage');if(!sp||!st||!e.isConnected)return;
+    sp.style.setProperty('right',(st.getBoundingClientRect().right-e.getBoundingClientRect().left+4)+'px','important')};
+  place();if(window.ResizeObserver)new ResizeObserver(place).observe(e);document.fonts&&document.fonts.ready.then(place);
 }
 function rogueDeck(d){
   const win=B.winner===0,rows=rogueFinish(B);
