@@ -157,7 +157,12 @@ h1, h2, h3 { font-family: var(--f-display); font-weight: 400; margin: 0; text-wr
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; text-align: center;
 }
 .slot.empty { background: transparent; border-style: dashed; }
-.slot .ico { font-family: var(--f-display); font-size: 22px; }
+.slot .ico { font-family: var(--f-display); font-size: 22px; line-height: 0; }
+.bank-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.bank-tabs .btn { padding: 6px 10px; font-size: 14px; }
+.bank-tabs .btn .num { opacity: .7; margin-left: 2px; }
+.iico { image-rendering: pixelated; vertical-align: middle; flex: none; }
+.ibox { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .slot .qty { font-size: 13px; color: var(--muted); }
 .slot .nm { font-size: 11px; line-height: 1.1; }
 .slot[aria-pressed="true"] { border-color: var(--ember); }
@@ -1380,6 +1385,146 @@ function skillHeader(id, blurb) {
     <div class="row" style="margin-top:6px"><span>Total xp</span><span class="num">${fmt(i.xp)}</span></div></div></div>`;
 }
 
+/* =====================================================================
+   ITEM ICONS: simple placeholder pixel art, drawn in code (16x16) and cached.
+   Replace any of them later by adding an entry to ITEM_ICON_OVERRIDE (id -> image data URI).
+   ===================================================================== */
+const ITEM_ICON_OVERRIDE = {};
+const ICO_MAT = { copper: '#c8743c', tin: '#b9c0c6', bronze: '#b8843a', iron: '#8d939c', steel: '#aab4c2', silver: '#d3d8de', gold: '#e8bd36', lead: '#6a7280', zinc: '#9db1b9', nickel: '#a8b4a0', aluminium: '#cdd6db', chromium: '#86b0c8', chromite: '#86b0c8', platinum: '#e4e9ef', bauxite: '#a8583a', brass: '#c8a040', pewter: '#8a8f9a' };
+const ICO_WOOD = { ancient_oak: '#6b4a28', pine: '#9a7a45', oak: '#8b5e34', willow: '#9aa06a', maple: '#b5652f', yew: '#7a4a3a', magic: '#7a5ad0', bloodwood: '#9a2a2a', ghostwood: '#b8c4d0', worldroot: '#3f7a4a', wooden: '#b08a50' };
+const ICO_GEM = { black_opal: '#3a3456', amethyst: '#a45be0', garnet: '#b0283c', opal: '#9fd8e0', ruby: '#d82a3c', sapphire: '#2f5fe0', emerald: '#2fbf5f', diamond: '#bfeaf5' };
+const ICO_ANIMAL = { rabbit: '#b59a7a', deer: '#a9753f', boar: '#6e4a34', goat: '#c9bba0', wolf: '#7d8088', elk: '#92683a', bear: '#4f3626', moose: '#6a5238', bison: '#5a3c28', pheasant: '#a8703a' };
+const ICO_CLOTH = { apprentice: '#8a7aa8', sage: '#6f9a6a', foxglove: '#b05fa8', nightshade: '#4a3a78', mandrake: '#8a6a4a', wormwood: '#6a8a5a', hellebore: '#5a2a4a' };
+const ICO_HERB = { nettle: '#4a9a3a', yarrow: '#e8e4a0', sage: '#7aa88a', foxglove: '#c060b8', nightshade: '#4a3070', mandrake_root: '#b8946a', wormwood: '#7a9a60', black_hellebore: '#3a2a3a' };
+const ICO_POTION = { minor_healing: '#e06a7a', superior_healing: '#a01040', supreme_healing: '#800a50', greater_healing: '#c02040', healing: '#d83a4a', strength_draught: '#e08a30', stoneskin: '#a8a090', might: '#e0502a', ironhide: '#7a8ab0', titan: '#6a3ad0', bulwark: '#3a8ad0' };
+const ICO_REAGENT = { spark_dust: '#ffe45a', frost_salt: '#a8e8ff', ember_resin: '#e8742a', venom_essence: '#6ad84a', shadow_ash: '#5a4a78', soul_dust: '#9ae8d0' };
+const ICO_BOWL = { berry_compote: '#a03060', baked_mushrooms: '#b08a60', nettle_soup: '#5a9a3a', sage_mushrooms: '#8a9a6a', garlic_stew: '#c8a060', herb_broth: '#7aa05a', forest_stew: '#7a5a30', mandrake_stew: '#a07a50', grave_broth: '#6a6a78' };
+const icoHex = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
+const icoMix = (h, t, f) => { const a = icoHex(h), b = icoHex(t); return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * f).toString(16).padStart(2, '0')).join(''); };
+const icoPal = h => ({ b: h, l: icoMix(h, '#ffffff', 0.4), d: icoMix(h, '#000000', 0.38), x: icoMix(h, '#ffffff', 0.75) });
+const icoFind = (id, table) => { for (const k of Object.keys(table)) if (id.includes(k)) return table[k]; return null; };
+
+function icoDraw(id, it) {
+  const G = Array.from({ length: 16 }, () => Array(16).fill(null));
+  const px = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && x < 16 && y >= 0 && y < 16) G[y][x] = c; };
+  const rect = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(x + i, y + j, c); };
+  const row = (y, a, b, c) => { for (let x = a; x <= b; x++) px(x, y, c); };
+  const line = (x0, y0, x1, y1, c) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (let i = 0; i <= n; i++) px(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, c); };
+  const disc = (cx, cy, r, c) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) px(x, y, c); };
+  const ring = (cx, cy, ro, ri, c) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = (x - cx) ** 2 + (y - cy) ** 2; if (d <= ro * ro && d >= ri * ri) px(x, y, c); } };
+  const rows = (y0, list, c) => list.forEach((r, i) => row(y0 + i, r[0], r[1], c));
+  const metalHex = icoFind(id, ICO_MAT), gemHex = icoFind(id, ICO_GEM), woodHex = icoFind(id, ICO_WOOD);
+  const cat = it.cat, slot = it.slot;
+  const parts = id.split('_'), last = parts[parts.length - 1];
+  const blob = (c, hi, lo) => { const R = [[5, 10], [4, 12], [3, 13], [2, 13], [2, 13], [2, 13], [2, 13], [3, 12], [5, 10]]; rows(4, R, c); row(4, 5, 9, hi); row(5, 4, 8, hi); px(3, 7, hi); row(11, 4, 11, lo); row(12, 5, 10, lo); px(13, 9, lo); px(13, 8, lo); };
+  const gemmed = g => { if (!g) return; const p = icoPal(g); rect(7, 3, 2, 2, p.b); px(7, 3, p.x); };
+  let kind = null, col = metalHex || woodHex || '#9a8a7a';
+
+  // ---- decide what to draw
+  if (id.startsWith('rough_')) { const p = icoPal(icoMix(gemHex, '#7a7a80', 0.35));
+    rows(7, [[6, 7], [5, 8], [5, 8], [5, 8], [5, 8], [5, 8], [5, 8]], p.b); rows(5, [[11, 11], [10, 12], [10, 12], [10, 12], [10, 12], [10, 12]], p.d); rows(9, [[3, 3], [2, 4], [2, 4], [2, 4], [2, 4]], p.b);
+    row(6, 6, 7, p.b); px(6, 7, p.l); px(5, 8, p.l); px(11, 6, p.b); px(10, 7, p.l); px(3, 10, p.l); px(8, 13, p.d); row(13, 3, 12, p.d); row(12, 2, 13, p.d); }
+  else if (id.startsWith('cut_')) { const p = icoPal(gemHex); rows(3, [[6, 9], [4, 11], [3, 12], [3, 12], [4, 11], [5, 10], [6, 9], [7, 8]], p.b);
+    row(3, 6, 9, p.l); row(4, 4, 7, p.l); px(3, 5, p.l); row(8, 5, 10, p.d); row(9, 6, 9, p.d); px(7, 10, p.d); px(11, 5, p.d); px(11, 6, p.d); px(5, 4, p.x); px(6, 3, p.x);
+    if (id.endsWith('black_opal')) { px(7, 5, '#3ad8c8'); px(9, 6, '#e060d0'); px(6, 7, '#e8d040'); } }
+  else if (cat === 'Logs') { const p = icoPal(col); rect(2, 5, 10, 7, p.b); row(5, 2, 11, p.l); row(11, 2, 11, p.d); rect(11, 5, 3, 7, p.l); rect(12, 6, 1, 5, p.b); px(12, 8, p.d); px(4, 8, p.d); px(7, 7, p.d); px(9, 9, p.d); px(5, 10, p.d); px(13, 5, p.l); px(13, 11, p.d); }
+  else if (cat === 'Ores' || id === 'bauxite' || id === 'chromite') { blob('#7c7c86', '#a0a0aa', '#55555e'); const sp = icoPal(col || '#c8743c'); [[5, 6], [9, 5], [7, 8], [11, 8], [4, 10], [8, 11]].forEach(([x, y]) => { px(x, y, sp.b); px(x + 1, y, sp.l); }); }
+  else if (id === 'coal') { blob('#2b2b32', '#55555f', '#16161a'); px(5, 7, '#7a7a86'); px(9, 6, '#7a7a86'); px(8, 9, '#55555f'); }
+  else if (id === 'charcoal') { [[2, 6, 5, 4], [8, 4, 5, 5], [6, 9, 6, 4]].forEach(([x, y, w, h]) => { rect(x, y, w, h, '#2e2a30'); row(y, x, x + w - 1, '#4e4a54'); px(x + 1, y + 1, '#6a4a3a'); }); }
+  else if (cat === 'Bars') { const p = icoPal(col); rows(5, [[5, 13], [4, 12], [3, 11]], p.l); rect(3, 8, 9, 4, p.b); row(11, 3, 11, p.d); rect(12, 6, 2, 1, p.b); px(12, 7, p.b); px(13, 6, p.d); px(12, 8, p.d); px(12, 9, p.d); px(12, 10, p.d); px(12, 11, p.d); px(5, 8, p.x); px(6, 8, p.l); px(8, 6, p.x); }
+  else if (cat === 'Components') { const p = icoPal(col || '#8a8f98');
+    if (last === 'plate') { rect(2, 3, 12, 10, p.d); rect(3, 4, 10, 8, p.l); rect(4, 5, 8, 6, p.b); [[3, 4], [12, 4], [3, 11], [12, 11]].forEach(([x, y]) => px(x, y, p.d)); px(5, 6, p.x); }
+    else if (last === 'nails') { [4, 8, 12].forEach(x => { row(3, x - 1, x + 1, p.l); line(x, 4, x, 12, p.b); px(x, 13, p.d); }); }
+    else if (last === 'arrowheads') { [[4, 3], [10, 3]].forEach(([x, y]) => { rows(y, [[1, 1], [0, 2], [0, 2], [0, 2]].map(r => [x + r[0], x + r[1]]), p.b); rect(x + 1, y + 4, 1, 6, p.d); px(x, y + 2, p.l); }); }
+    else if (last === 'fittings') { rect(2, 3, 12, 3, p.b); rect(2, 3, 3, 10, p.b); row(3, 2, 13, p.l); px(3, 7, p.l); rect(3, 11, 1, 1, p.d); px(11, 4, p.d); px(3, 8, p.d); px(3, 5, p.d); }
+    else if (last === 'weights') { [[2, 7], [6, 6], [10, 7]].forEach(([x, y]) => { rect(x, y + 1, 4, 5, p.b); row(y + 1, x, x + 3, p.l); row(y + 5, x, x + 3, p.d); px(x + 1, y, p.d); px(x + 2, y, p.d); }); }
+    else if (last === 'powder') { rows(7, [[7, 8], [6, 9], [5, 10], [4, 11], [3, 12], [2, 13]], p.b); row(7, 7, 8, p.l); px(6, 8, p.l); px(5, 9, p.l); row(12, 2, 13, p.d); }
+    else if (last === 'filigree') { ring(8, 8, 5, 3.4, p.b); px(8, 3, p.l); px(3, 8, p.l); px(8, 13, p.d); px(13, 8, p.d); px(8, 8, p.l); px(7, 7, p.b); px(9, 9, p.b); }
+    else if (last === 'wire') { [4, 7, 10].forEach(y => { row(y, 3, 12, p.b); row(y + 1, 4, 11, p.d); px(2, y, p.l); px(13, y, p.d); }); }
+    else if (last === 'billet') { rect(3, 4, 10, 8, p.b); row(4, 3, 12, p.l); row(11, 3, 12, p.d); rect(12, 4, 1, 8, p.d); px(5, 6, p.x); }
+    else if (last === 'bowstring') { const c = '#d8c8a0'; for (let y = 2; y <= 13; y++) px(4 + Math.round(((y - 7.5) ** 2) / 6), y, c); px(4, 2, '#a89870'); px(4, 13, '#a89870'); px(11, 9, c); px(12, 8, c); px(11, 5, c); }
+    else { rect(3, 4, 10, 8, p.b); } }
+  else if (cat === 'Tools') { const wd = icoPal('#8a5a30'), p = icoPal(col);
+    if (id.endsWith('pickaxe')) { line(4, 13, 9, 5, wd.b); line(5, 13, 10, 5, wd.d); rows(3, [[6, 10], [4, 12], [3, 13], [3, 4], [2, 3]].map(r => r), p.b); px(11, 4, p.b); px(12, 5, p.d); px(13, 5, p.d); px(13, 4, p.d); row(3, 6, 10, p.l); px(4, 4, p.l); px(2, 6, p.d); px(3, 6, p.d); px(12, 5, p.d); }
+    else { line(4, 13, 11, 5, wd.b); line(5, 13, 12, 5, wd.d); rows(2, [[10, 13], [9, 14], [9, 14], [10, 14], [10, 13], [11, 13]], p.b); row(2, 10, 13, p.l); px(9, 3, p.l); px(14, 4, p.x); px(13, 7, p.d); row(6, 10, 13, p.d); } }
+  else if (cat === 'Weapons') { const p = icoPal(col), wd = icoPal('#6a4426'), sw = last === 'sword', n = sw ? 9 : 6, ox = sw ? 13 : 11, oy = sw ? 2 : 3;
+    for (let i = 0; i < n; i++) { px(ox - i, oy + i, p.l); px(ox - i - 1, oy + i, p.b); px(ox - i, oy + i + 1, p.d); }
+    px(ox + 1, oy - 1, p.x); const gx = ox - n, gy = oy + n; for (let k = -2; k <= 2; k++) px(gx + k, gy + k, '#6a5a40'); for (let k = -1; k <= 1; k++) px(gx + k, gy + k - 1, '#8a7a58');
+    line(gx - 1, gy + 1, gx - 3, gy + 3, wd.b); px(gx - 3, gy + 3, wd.l); px(gx - 4, gy + 4, '#c8b060'); }
+  else if (cat === 'Bows') { const wd = icoPal(col); for (let y = 2; y <= 13; y++) { const x = 3 + Math.round(((y - 7.5) ** 2) / 7); px(x, y, wd.b); px(x + 1, y, y < 8 ? wd.l : wd.d); } for (let y = 2; y <= 13; y++) px(9, y, '#e4dcc4'); px(8, 3, wd.d); px(8, 12, wd.d); px(6, 7, '#8a6a40'); px(6, 8, '#8a6a40'); }
+  else if (cat === 'Staves') { const wd = icoPal(col), orb = icoPal('#6ac8ff'); line(3, 14, 11, 5, wd.b); line(4, 14, 12, 5, wd.d); disc(12.5, 3.5, 2.5, orb.b); px(11, 2, orb.x); px(12, 2, orb.l); px(14, 5, orb.d); px(13, 5, orb.d); px(10, 6, wd.l); }
+  else if (cat === 'Arrows') { const head = id.startsWith('wooden') ? '#9a9aa2' : metalHex; const hp = icoPal(head), sh = icoPal('#b08a50'); line(3, 13, 12, 4, sh.b); line(4, 13, 13, 4, sh.d); [[13, 2], [14, 3], [14, 2], [13, 3], [12, 3], [14, 4]].forEach(([x, y]) => px(x, y, hp.b)); px(14, 2, hp.x); line(1, 11, 3, 13, '#e8e4d4'); line(2, 10, 4, 12, '#c84a4a'); line(3, 12, 5, 14, '#e8e4d4'); }
+  else if (cat === 'Armour' || cat === 'Jewellery') {
+    const animal = icoFind(id, ICO_ANIMAL), cloth = icoFind(id, ICO_CLOTH), isLeather = id.includes('leather');
+    const base = isLeather ? animal : cloth || metalHex || '#9a8a7a'; const p = icoPal(base);
+    if (last === 'ring') { const mp = icoPal(metalHex || '#a0583a'); ring(8, 10, 4.6, 2.4, mp.b); px(5, 8, mp.l); px(6, 7, mp.l); px(11, 12, mp.d); px(8, 14, mp.d); if (gemHex) { const g = icoPal(gemHex); rect(7, 4, 3, 3, g.b); px(7, 4, g.x); px(9, 6, g.d); } else { rect(7, 5, 2, 2, mp.l); } }
+    else if (last === 'necklace') { const mp = icoPal(metalHex || '#c8a040'); for (let x = 2; x <= 13; x++) px(x, 2 + Math.round(8 * (1 - ((x - 7.5) / 5.5) ** 2)), mp.b); px(2, 2, mp.l); px(13, 2, mp.l); disc(7.5, 11, 2.2, mp.b); px(7, 10, mp.x); px(8, 12, mp.d); const g = id.includes('jade') ? '#3aa86a' : null; if (g) disc(7.5, 11, 1.6, g); }
+    else if (last === 'helmet') { rows(3, [[5, 10], [4, 11], [3, 12], [3, 12], [3, 12], [3, 12], [3, 12], [3, 12]], p.b); row(3, 5, 10, p.l); row(4, 4, 6, p.l); px(3, 5, p.l); rows(11, [[3, 5], [3, 5]], p.b); rows(11, [[10, 12], [10, 12]], p.b); row(11, 3, 5, p.d); row(11, 10, 12, p.d); row(7, 5, 10, '#1a1a22'); rect(7, 7, 2, 4, p.d); px(7, 3, p.x); px(10, 5, p.d); px(10, 6, p.d); }
+    else if (last === 'cap') { rows(4, [[5, 10], [4, 11], [3, 12], [3, 12], [3, 12]], p.b); row(4, 5, 10, p.l); px(4, 5, p.l); row(9, 2, 13, p.d); row(10, 3, 12, p.d); row(8, 3, 12, p.b); px(8, 4, p.d); line(5, 7, 10, 7, p.d); }
+    else if (last === 'hood') { rows(2, [[7, 8], [6, 9], [5, 10], [4, 11], [3, 12], [3, 12], [3, 12], [3, 12], [3, 12], [3, 12]], p.b); row(3, 6, 9, p.l); px(5, 4, p.l); rect(6, 7, 4, 4, '#14101a'); row(11, 3, 12, p.d); row(12, 4, 11, p.d); px(11, 6, p.d); px(11, 8, p.d); }
+    else if (last === 'chestplate' || last === 'body') { rows(3, [[2, 5], [2, 13], [3, 12], [4, 11], [4, 11], [4, 11], [4, 11], [4, 11], [4, 11], [4, 11]], p.b); rows(3, [[10, 13]], p.b); rect(6, 3, 4, 2, null); row(3, 2, 5, p.l); row(3, 10, 13, p.l); px(5, 5, p.l); px(6, 6, p.l); line(8, 6, 8, 12, p.d); row(11, 4, 11, p.d); row(12, 4, 11, p.d); px(7, 11, p.x); if (isLeather) { [6, 8, 10].forEach(y => { px(5, y, p.l); px(10, y, p.l); }); } px(2, 4, p.d); px(13, 4, p.d); }
+    else if (last === 'boots') { [[3, 3], [9, 3]].forEach(([x, y]) => { rect(x, y, 4, 7, p.b); rect(x - 1, y + 7, 6, 3, p.b); row(y, x, x + 3, p.l); row(y + 9, x - 1, x + 4, p.d); px(x + 1, y + 3, p.l); row(y + 7, x - 1, x + 4, p.d); }); }
+    else if (last === 'shield') { rows(2, [[3, 12], [3, 12], [3, 12], [3, 12], [3, 12], [3, 12], [4, 11], [4, 11], [5, 10], [6, 9], [7, 8]], p.b); row(2, 3, 12, p.l); line(3, 2, 3, 7, p.l); line(12, 3, 12, 7, p.d); px(8, 12, p.d); px(7, 11, p.d); px(9, 10, p.d); rect(7, 5, 3, 3, p.l); px(7, 5, p.x); px(9, 7, p.d); }
+    else if (last === 'robe') { rows(2, [[6, 9], [5, 10], [4, 11], [3, 12], [3, 12], [3, 12], [4, 11], [4, 11], [3, 12], [3, 12], [2, 13], [2, 13]], p.b); rect(7, 2, 2, 3, null); px(7, 2, p.d); px(8, 2, p.d); row(7, 4, 11, '#c8a040'); line(8, 8, 8, 13, p.d); px(4, 4, p.l); px(5, 3, p.l); row(13, 2, 13, p.d); rect(3, 6, 1, 3, p.d); rect(12, 6, 1, 3, p.d); } }
+  else if (cat === 'Materials') {
+    if (id === 'cloth') { const p = icoPal('#d8d0b8'); rect(2, 4, 12, 9, p.b); row(4, 2, 13, p.l); row(7, 2, 13, p.d); row(10, 2, 13, p.d); rect(12, 4, 2, 9, p.d); px(3, 5, p.x); }
+    else if (id === 'bone_shard') { const p = icoPal('#e8e0c8'); line(3, 12, 11, 4, p.b); line(4, 12, 12, 4, p.l); line(3, 11, 10, 4, p.d); rect(11, 2, 3, 3, p.b); px(11, 2, p.x); rect(2, 11, 3, 3, p.b); px(3, 12, p.d); }
+    else if (id === 'grave_dust') { const p = icoPal('#8a8a98'); rows(6, [[7, 8], [6, 9], [5, 10], [4, 11], [3, 12], [2, 13], [2, 13]], p.b); row(6, 7, 8, p.l); px(6, 7, p.l); px(5, 8, p.l); row(12, 2, 13, p.d); px(9, 3, p.x); px(5, 4, p.x); px(11, 5, p.x); }
+    else { const a = icoFind(id, ICO_ANIMAL), p = icoPal(icoMix(a, '#d8a060', 0.35)); rows(3, [[3, 5], [10, 12], [2, 13], [3, 12], [3, 12], [3, 12], [3, 12], [3, 12], [3, 12], [2, 4], [11, 13], [3, 4], [11, 12]].map(r => r), p.b); rows(3, [[6, 9]], p.b); row(4, 2, 13, p.l); row(11, 3, 12, p.d); [5, 7, 9, 11].forEach(x => { px(x, 7, p.x); }); px(3, 9, p.d); px(12, 9, p.d); [4, 6, 8, 10].forEach(x => px(x, 6, p.l)); } }
+  else if (cat === 'Hides') {
+    if (id === 'feather') { const p = icoPal('#e8e4d8'); line(3, 13, 12, 3, '#9a8a70'); for (let i = 0; i < 8; i++) { px(4 + i, 11 - i, p.b); px(5 + i, 11 - i, p.b); px(4 + i, 10 - i, p.l); px(3 + i, 11 - i, p.d); } px(13, 2, p.x); px(12, 2, p.l); }
+    else { const a = icoFind(id, ICO_ANIMAL), p = icoPal(a); rows(3, [[3, 5], [2, 13], [3, 12], [3, 12], [3, 12], [3, 12], [3, 12], [3, 12], [2, 4], [11, 13]].map(r => r), p.b); rows(3, [[10, 12]], p.b); rows(11, [[3, 4], [11, 12]], p.b); row(4, 2, 13, p.l); row(8, 4, 11, p.l); row(10, 3, 12, p.d); px(2, 5, p.d); px(13, 6, p.d); px(7, 6, p.d); px(9, 7, p.d); px(5, 9, p.d); px(10, 9, p.d); } }
+  else if (cat === 'Food') {
+    if (id === 'berries') { [[5, 9], [10, 9], [7.5, 6]].forEach(([x, y]) => { disc(x, y, 2.4, '#b82848'); px(x - 1, y - 1, '#f07090'); }); px(8, 3, '#3a8a3a'); px(9, 3, '#3a8a3a'); px(10, 4, '#2a6a2a'); px(7, 4, '#2a6a2a'); }
+    else if (id === 'mushrooms') { rows(4, [[5, 10], [3, 12], [2, 13], [2, 13], [3, 12]], '#c05a3a'); row(4, 5, 8, '#e08a5a'); px(5, 6, '#f0e0c8'); px(9, 5, '#f0e0c8'); px(11, 7, '#f0e0c8'); rect(6, 9, 4, 4, '#e8dcc0'); row(9, 6, 9, '#b8a888'); px(9, 11, '#b8a888'); }
+    else { disc(8, 9, 4.2, '#efe8d0'); px(8, 4, '#efe8d0'); px(8, 3, '#8ab060'); px(7, 2, '#8ab060'); px(9, 2, '#8ab060'); px(6, 7, '#ffffff'); px(6, 8, '#ffffff'); px(11, 11, '#c8bea0'); row(13, 6, 9, '#8a6a4a'); px(8, 14, '#8a6a4a'); line(8, 6, 8, 13, '#c8bea0'); } }
+  else if (cat === 'Herbs') { const c = icoFind(id, ICO_HERB), p = icoPal(c || '#4a9a3a'), gr = icoPal('#4a9a3a');
+    if (id === 'mandrake_root') { rows(5, [[6, 9], [5, 10], [5, 10], [5, 10], [6, 9], [6, 9]], p.b); row(5, 6, 9, p.l); rows(11, [[5, 6], [9, 10], [4, 5], [10, 11]], p.b); px(6, 7, '#3a2a1a'); px(9, 7, '#3a2a1a'); px(7, 9, '#3a2a1a'); px(8, 9, '#3a2a1a'); line(8, 4, 8, 2, '#4a9a3a'); px(6, 2, '#4a9a3a'); px(10, 2, '#4a9a3a'); px(5, 3, '#2a6a2a'); px(11, 3, '#2a6a2a'); }
+    else { line(8, 13, 8, 5, '#3a7a3a'); [[6, 7], [10, 8], [6, 10], [10, 11]].forEach(([x, y]) => { rect(x - 1, y, 3, 2, gr.b); px(x - 1, y, gr.l); }); [[7, 7], [9, 8], [7, 10], [9, 11]].forEach(([x, y]) => px(x, y, gr.d));
+      if (id === 'nettle') { rows(3, [[6, 9], [5, 10], [5, 10]], gr.b); px(6, 3, gr.l); px(9, 4, gr.d); }
+      else if (id === 'sage') { rows(2, [[7, 8], [6, 9], [6, 9], [6, 9]], p.b); px(7, 2, p.l); px(7, 4, p.d); }
+      else if (id === 'wormwood') { rows(2, [[7, 8], [6, 9], [7, 8]], p.b); px(8, 2, p.l); px(6, 4, p.b); px(9, 4, p.b); }
+      else if (id === 'yarrow') { [[6, 3], [8, 2], [10, 3], [7, 4], [9, 4]].forEach(([x, y]) => { px(x, y, '#f4f0c0'); px(x + 1, y, '#e8d880'); }); }
+      else if (id === 'foxglove') { [[8, 2], [8, 4], [7, 3], [9, 3], [8, 6]].forEach(([x, y]) => { rect(x - 1, y, 2, 2, p.b); px(x - 1, y, p.l); }); }
+      else if (id === 'nightshade') { [[6, 4], [10, 4], [8, 3]].forEach(([x, y]) => { disc(x, y, 1.3, '#3a2060'); px(x - 1, y - 1, '#7a5ab0'); }); }
+      else if (id === 'black_hellebore') { disc(8, 4, 2.6, '#2a1a30'); px(7, 3, '#6a4a70'); px(6, 4, '#4a3a50'); px(8, 4, '#c8b040'); px(9, 4, '#c8b040'); } } }
+  else if (cat === 'Raw Meat') { const a = icoFind(id, ICO_ANIMAL), p = icoPal(icoMix('#c14a52', a || '#c14a52', 0.2)); rows(4, [[4, 10], [3, 11], [2, 12], [2, 12], [2, 12], [3, 11], [4, 10]], p.b); row(4, 4, 8, p.l); px(3, 5, p.l); row(10, 4, 10, p.d); row(9, 5, 11, p.d); line(4, 6, 10, 8, '#f0d8d0'); line(4, 7, 9, 9, '#f0d8d0'); rect(11, 9, 3, 2, '#e8e0c8'); px(13, 8, '#e8e0c8'); px(13, 11, '#e8e0c8'); }
+  else if (cat === 'Cooked Food') {
+    if (id.startsWith('roast_')) { const p = icoPal('#a8602e'); disc(6.5, 6.5, 4.2, p.b); disc(5.5, 5.5, 2, p.l); px(9, 9, p.d); px(10, 8, p.d); px(8, 10, p.d); line(9, 9, 12, 12, '#e8e0c8'); line(10, 9, 13, 12, '#cfc7ae'); rect(12, 12, 2, 2, '#e8e0c8'); px(12, 14, '#e8e0c8'); px(14, 14, '#e8e0c8'); px(4, 4, '#e0a060'); }
+    else { const c = ICO_BOWL[id] || '#a08060'; rows(7, [[2, 13]], c); row(7, 3, 5, icoMix(c, '#ffffff', 0.35)); rows(8, [[2, 13], [3, 12], [4, 11], [5, 10]], '#9a7a5a'); row(8, 2, 13, '#b8946a'); row(11, 5, 10, '#6a5238'); px(5, 5, '#e8e8f0'); px(8, 4, '#e8e8f0'); px(11, 5, '#e8e8f0'); px(5, 3, '#c8c8d0'); px(8, 2, '#c8c8d0'); } }
+  else if (cat === 'Potions') { const c = ICO_POTION[id] || '#d83a4a', p = icoPal(c); rows(5, [[6, 9], [5, 10], [4, 11], [3, 12], [3, 12], [3, 12], [3, 12], [4, 11]], '#c8d8e8'); rows(8, [[3, 12], [3, 12], [3, 12], [3, 12], [4, 11]], p.b); row(8, 3, 12, p.l); px(4, 9, p.x); row(12, 4, 11, p.d); rect(6, 2, 4, 3, '#c8d8e8'); rect(6, 1, 4, 2, '#a07040'); px(4, 6, '#ffffff'); px(5, 6, '#ffffff'); px(4, 7, '#ffffff'); row(13, 4, 11, '#8a9ab0'); }
+  else if (cat === 'Reagents') { const c = ICO_REAGENT[id] || '#ffe45a', p = icoPal(c); rows(8, [[7, 8], [6, 9], [5, 10], [4, 11], [3, 12]], p.b); row(8, 7, 8, p.l); px(6, 9, p.l); px(5, 10, p.l); row(12, 3, 12, p.d); rows(13, [[2, 13]], '#8a6a4a'); px(4, 5, p.x); px(10, 4, p.x); px(7, 3, p.l); px(11, 7, p.l); px(3, 8, p.l); }
+  else if (cat === 'Valuables') {
+    const g = icoPal('#c8a040'), s = icoPal('#c8ced6');
+    if (id === 'bone_button') { disc(8, 8, 5, '#e8e0c8'); ring(8, 8, 5, 4, '#b8b098'); [[7, 7], [9, 7], [7, 9], [9, 9]].forEach(([x, y]) => px(x, y, '#6a6250')); px(6, 5, '#ffffff'); }
+    else if (id === 'wooden_whistle') { const w = icoPal('#a07040'); rect(2, 7, 10, 4, w.b); row(7, 2, 11, w.l); row(10, 2, 11, w.d); rect(10, 5, 3, 2, w.b); px(6, 6, '#14101a'); px(7, 6, '#14101a'); line(12, 6, 14, 3, '#c8c0a0'); px(14, 3, '#c8c0a0'); }
+    else if (id.endsWith('_ring') || id === 'gold_signet') { const mp = icoPal(id.includes('gold') ? '#e8bd36' : id.includes('rusty') ? '#a0583a' : '#8a8f9a'); ring(8, 9, 4.8, 2.6, mp.b); px(5, 7, mp.l); px(6, 6, mp.l); px(11, 11, mp.d); if (id.includes('signet')) { rect(5, 3, 6, 4, mp.b); row(3, 5, 10, mp.l); px(7, 4, mp.d); px(8, 5, mp.d); } else { rect(7, 4, 2, 2, mp.l); } }
+    else if (id.includes('pocket_watch')) { const m = icoPal(id.startsWith('gold') ? '#e8bd36' : '#9a9aa4'); disc(8, 9, 5, m.b); disc(8, 9, 3.6, '#f0ecd8'); rect(7, 2, 2, 2, m.d); ring(8, 1.5, 1.6, 0.8, m.l); line(8, 9, 8, 7, '#1a1a22'); line(8, 9, 10, 9, '#1a1a22'); px(5, 6, m.x); if (id.includes('cracked')) { line(9, 7, 11, 11, '#6a6a72'); px(10, 9, '#6a6a72'); } }
+    else if (id === 'brass_compass') { const m = icoPal('#c8a040'); disc(8, 8, 6, m.b); disc(8, 8, 4.4, '#f0ecd8'); ring(8, 8, 6, 5, m.d); line(8, 5, 8, 8, '#c82a2a'); line(8, 8, 8, 11, '#2a2a32'); px(8, 8, '#e0e0e0'); px(4, 8, '#8a8a8a'); px(12, 8, '#8a8a8a'); px(5, 4, m.x); }
+    else if (id === 'silver_brooch') { rows(3, [[7, 8], [5, 10], [3, 12], [3, 12], [5, 10], [7, 8]].map(r => r), s.b); rows(3, [[6, 9]], s.b); rows(9, [[5, 10], [6, 9], [7, 8]], s.b); row(4, 6, 9, s.l); disc(7.5, 7, 1.7, '#3a8ad0'); px(7, 6, '#bfe0ff'); px(11, 8, s.d); px(4, 8, s.d); row(10, 5, 10, s.d); }
+    else if (id === 'silver_locket') { for (let x = 3; x <= 12; x++) px(x, 1 + Math.round(4 * (1 - ((x - 7.5) / 4.5) ** 2)), s.d); rows(6, [[6, 9], [5, 10], [4, 11], [4, 11], [4, 11], [5, 10], [6, 9], [7, 8]], s.b); row(6, 6, 9, s.l); px(5, 7, s.l); px(10, 11, s.d); px(8, 8, s.d); px(7, 9, s.d); px(8, 9, s.d); px(7, 8, s.d); }
+    else if (id === 'engraved_snuffbox') { const w = icoPal('#a8a8b2'); rect(2, 5, 12, 8, w.b); row(5, 2, 13, w.l); row(8, 2, 13, w.d); row(12, 2, 13, w.d); rect(2, 5, 1, 8, w.l); rect(13, 6, 1, 7, w.d); px(7, 6, w.x); px(8, 10, w.d); px(6, 10, w.d); px(10, 10, w.d); px(7, 11, w.d); px(9, 11, w.d); }
+    else if (id === 'guards_medal') { rect(6, 1, 4, 6, '#b82828'); px(6, 1, '#e05050'); px(7, 3, '#e05050'); rect(8, 1, 1, 6, '#e05050'); const m = icoPal('#b8843a'); disc(8, 10, 4.2, m.b); ring(8, 10, 4.2, 3.2, m.d); px(6, 8, m.x); px(7, 9, m.l); px(8, 10, m.l); px(9, 11, m.d); px(8, 8, m.l); px(8, 12, m.d); }
+    else { const mp = icoPal(id.includes('ruby') ? '#e8bd36' : '#d8d0c0'); for (let x = 2; x <= 13; x++) px(x, 2 + Math.round(7 * (1 - ((x - 7.5) / 5.5) ** 2)), id.includes('pearl') || id.includes('beaded') ? null : mp.b); if (id.includes('pearl') || id.includes('beaded') || id.includes('jade')) { const cols = id.includes('pearl') ? ['#f4f0ec', '#d8d0d4'] : id.includes('jade') ? ['#3aa86a', '#2a8a52'] : ['#c04a3a', '#3a7ac0', '#e0b030', '#4aa05a']; for (let i = 0; i < 8; i++) { const x = 2 + i * 1.6, y = 2 + 8 * (1 - ((x - 7.5) / 5.5) ** 2); disc(x, y, 1.1, cols[i % cols.length]); px(x - 0.5, y - 0.5, '#ffffff'); } }
+      disc(7.5, 11, 2.2, id.includes('ruby') ? '#d82a3c' : id.includes('jade') ? '#3aa86a' : id.includes('pearl') ? '#f4f0ec' : id.includes('beaded') ? '#e0b030' : '#7ac8e0'); px(7, 10, '#ffffff'); } }
+  else if (slot === 'acc') { }
+  else { rect(4, 4, 8, 8, '#9a8a7a'); }
+  // ---- outline pass
+  const OUT = '#1c1511', c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    if (G[y][x]) { g.fillStyle = G[y][x]; g.fillRect(x, y, 1, 1); continue; }
+    if ((y > 0 && G[y - 1][x]) || (y < 15 && G[y + 1][x]) || (x > 0 && G[y][x - 1]) || (x < 15 && G[y][x + 1])) { g.fillStyle = OUT; g.fillRect(x, y, 1, 1); }
+  }
+  return c.toDataURL();
+}
+const ICO_CACHE = {};
+function itemIconURL(id) {
+  if (ITEM_ICON_OVERRIDE[id]) return ITEM_ICON_OVERRIDE[id];
+  if (!ICO_CACHE[id]) { try { ICO_CACHE[id] = icoDraw(id, ITEMS[id] || {}); } catch (e) { ICO_CACHE[id] = ''; } }
+  return ICO_CACHE[id];
+}
+const itemIco = (id, size = 32) => { const u = itemIconURL(id); return u ? `<img class="iico" src="${u}" alt="" width="${size}" height="${size}">` : ''; };
+
 const ITEM_COLOR = { Logs: 'c-gathering', Ores: 'c-production', Minerals: 'c-muted', Gems: 'c-utility', Bars: 'c-production', Fuel: 'c-muted', Tools: 'c-gathering', Weapons: 'c-combat', Armour: 'c-combat', Components: 'c-utility', Food: 'c-gathering', Herbs: 'c-gathering', 'Raw Meat': 'c-combat', Materials: 'c-utility', Bows: 'c-gathering', Arrows: 'c-gathering', Gems: 'c-utility', Jewellery: 'c-utility', Hides: 'c-production', Valuables: 'c-utility', 'Cooked Food': 'c-production' };
 let smithTab = 'smelting', forgeCat = 'Tools', craftCat = 'Bows', tailorCat = 'Materials';
 const pct = p => (p * 100).toFixed(p < 0.01 ? 1 : 0) + '%';
@@ -1415,7 +1560,7 @@ function screenGathering(skill) {
 function matList(list) {
   return `<ul class="mats">${list.map(n => {
     const have = owned(n.item);
-    return `<li class="${have >= n.qty ? '' : 'short'}"><span>${n.qty}× ${ITEMS[n.item].name}</span><span class="num">${fmt(have)} owned</span></li>`;
+    return `<li class="${have >= n.qty ? '' : 'short'}"><span class="ibox">${itemIco(n.item, 24)}${n.qty}× ${ITEMS[n.item].name}</span><span class="num">${fmt(have)} owned</span></li>`;
   }).join('')}</ul>`;
 }
 
@@ -1521,32 +1666,47 @@ function buyBankUpgrade() {
   state.gold -= c; state.bank.capacity += BANK_UPGRADE_SLOTS; bump('bankUps');
   saveGame(); render(); toast(`Bank expanded by ${BANK_UPGRADE_SLOTS} slots.`);
 }
+const BANK_CAT_ORDER = ['Weapons', 'Armour', 'Jewellery', 'Tools', 'Bows', 'Staves', 'Arrows', 'Potions', 'Cooked Food', 'Food', 'Raw Meat', 'Herbs', 'Reagents', 'Logs', 'Ores', 'Minerals', 'Gems', 'Bars', 'Fuel', 'Components', 'Materials', 'Hides', 'Valuables'];
+let bankTab = '';   // '' = all categories
 function screenBank() {
   let h = `<div class="screen-head"><div><h2>Bank</h2><p>Each different item takes one slot; identical items stack. When every slot is full, activities stop instead of throwing items away.</p></div>
     <span class="pill num ${bankFull() ? 'full' : ''}">${bankUsed()} / ${state.bank.capacity} slots</span></div>`;
   const cost = bankUpgradeCost();
   h += `<div class="card" style="margin-bottom:14px"><h3>Expand bank</h3><p class="muted" style="margin:0">Add ${BANK_UPGRADE_SLOTS} slots (${state.bank.capacity} → ${state.bank.capacity + BANK_UPGRADE_SLOTS}). Each upgrade costs more than the last.</p>
     <div class="actions" style="align-items:center"><button class="btn ${state.gold >= cost ? 'primary' : ''}" data-bankup ${state.gold >= cost ? '' : 'disabled'}>Expand for ${fmt(cost)} gp</button><span class="muted num">You have ${fmt(state.gold)} gp</span></div></div>`;
-  h += `<div class="bank-grid">`;
-  state.bank.items.forEach((e, i) => {
-    const it = ITEMS[e.id];
-    h += `<button class="slot" data-slot="${i}" aria-pressed="${selectedSlot === i}"><span class="ico ${ITEM_COLOR[it.cat] || 'c-production'}">${it.glyph}</span><span class="nm">${it.name}</span><span class="qty num">${fmt(e.qty)}</span></button>`;
-  });
-  const empties = Math.min(state.bank.capacity - bankUsed(), 12);
-  for (let i = 0; i < empties; i++) h += `<div class="slot empty" aria-hidden="true"></div>`;
-  h += `</div>`;
-  if (state.bank.capacity - bankUsed() > empties) h += `<p class="muted">…and ${state.bank.capacity - bankUsed() - empties} more empty slots.</p>`;
   const sel = state.bank.items[selectedSlot];
-  if (sel) {
-    const it = ITEMS[sel.id];
-    h += `<div class="card inspect"><div class="req">${it.cat}</div><h3>${it.name}</h3><p style="margin:0">${it.desc}</p>
-      <dl class="stats num"><dt>Quantity</dt><dd>${fmt(sel.qty)}</dd><dt>Merchant pays</dt><dd>${sellPrice(sel.id)} gp each</dd>${statRows(it.stats)}</dl>${it.slot ? `<div class="actions"><button class="btn primary" data-equip="${sel.id}">Equip</button></div>` : ''}
-      <p class="muted" style="margin:0;font-size:14px">Sell items at the Merchant.</p></div>`;
-  } else if (bankUsed()) {
-    h += `<p class="muted">Tap an item to inspect it.</p>`;
-  } else {
-    h += `<p class="muted">Your bank is empty. Start chopping a Pine Tree in Woodcutting to collect your first logs.</p>`;
+  const inspect = () => {
+    const it = ITEMS[sel.id], unit = sellPrice(sel.id), have = sel.qty, armed = sellArm === sel.id;
+    let sellRow = '';
+    if (it.value > 0) {
+      const btn = n => `<button class="btn" data-sell="${sel.id}:${n}">Sell ${n} <span class="muted num">${fmt(unit * n)} gp</span></button>`;
+      sellRow = have === 1
+        ? `<button class="btn" data-sell="${sel.id}:1">Sell <span class="muted num">${fmt(unit)} gp</span></button>`
+        : [1, 10, 100].filter(n => n < have).map(btn).join('') + `<button class="btn ${armed ? 'danger' : ''}" data-sell="${sel.id}:all">${armed ? 'Tap again: sell all for ' + fmt(unit * have) + ' gp' : 'Sell all <span class="muted num">' + fmt(unit * have) + ' gp</span>'}</button>`;
+    }
+    return `<div class="card inspect" style="margin:10px 0 14px"><div class="req">${it.cat}</div><h3 class="ibox">${itemIco(sel.id, 40)}${it.name}</h3><p style="margin:0">${it.desc}</p>
+      <dl class="stats num"><dt>Quantity</dt><dd>${fmt(have)}</dd><dt>Sells for</dt><dd>${it.value > 0 ? fmt(unit) + ' gp each' : 'Cannot be sold'}</dd>${statRows(it.stats)}</dl>
+      <div class="actions">${it.slot ? `<button class="btn primary" data-equip="${sel.id}">Equip</button>` : ''}${sellRow}</div></div>`;
+  };
+  const groups = {};
+  state.bank.items.forEach((e, i) => { const c = ITEMS[e.id].cat || 'Other'; (groups[c] = groups[c] || []).push(i); });
+  const cats = Object.keys(groups).sort((x, y) => { const a = BANK_CAT_ORDER.indexOf(x), b = BANK_CAT_ORDER.indexOf(y); return (a < 0 ? 99 : a) - (b < 0 ? 99 : b) || x.localeCompare(y); });
+  if (bankTab && !groups[bankTab]) bankTab = '';
+  if (cats.length > 1) h += `<div class="bank-tabs" role="tablist" aria-label="Bank categories"><button class="btn ${bankTab ? '' : 'primary'}" data-btab="" role="tab" aria-selected="${!bankTab}">All <span class="num">${bankUsed()}</span></button>${cats.map(c => `<button class="btn ${bankTab === c ? 'primary' : ''}" data-btab="${c}" role="tab" aria-selected="${bankTab === c}">${c} <span class="num">${groups[c].length}</span></button>`).join('')}</div>`;
+  for (const c of cats) {
+    if (bankTab && c !== bankTab) continue;
+    const idx = groups[c].sort((i, j) => ITEMS[state.bank.items[i].id].name.localeCompare(ITEMS[state.bank.items[j].id].name));
+    h += `<h3 class="sum-h" style="margin:14px 0 8px">${c} <span class="muted num" style="font-weight:400;font-size:14px">${idx.length}</span></h3><div class="bank-grid">`;
+    for (const i of idx) {
+      const e = state.bank.items[i], it = ITEMS[e.id];
+      h += `<button class="slot" data-slot="${i}" aria-pressed="${selectedSlot === i}"><span class="ico">${itemIco(e.id, 36)}</span><span class="nm">${it.name}</span><span class="qty num">${fmt(e.qty)}</span></button>`;
+    }
+    h += `</div>`;
+    if (sel && idx.includes(selectedSlot)) h += inspect();
   }
+  const free = state.bank.capacity - bankUsed();
+  if (bankUsed()) h += `<p class="muted" style="margin-top:14px">${free} empty slot${free === 1 ? '' : 's'}. Tap an item to inspect or sell it.</p>`;
+  else h += `<p class="muted">Your bank is empty. Start chopping a Pine Tree in Woodcutting to collect your first logs.</p>`;
   return h;
 }
 
@@ -1574,9 +1734,9 @@ function screenCharacter() {
     const id = state.equipment[k], it = id && ITEMS[id];
     const cand = state.bank.items.filter(e => fits(e.id, k));
     const open = charPick === k;
-    const list = open ? (cand.length ? cand.map(e => `<div class="card" style="padding:8px"><b>${ITEMS[e.id].name}</b> <span class="muted num">x${fmt(e.qty)}</span><dl class="stats num">${statRows(ITEMS[e.id].stats)}</dl><button class="btn primary" data-equip="${e.id}" data-into="${k}">Equip</button></div>`).join('') : '<div class="muted" style="font-size:14px">You have nothing for this slot in your bank.</div>') : '';
+    const list = open ? (cand.length ? cand.map(e => `<div class="card" style="padding:8px"><b class="ibox">${itemIco(e.id, 28)}${ITEMS[e.id].name}</b> <span class="muted num">x${fmt(e.qty)}</span><dl class="stats num">${statRows(ITEMS[e.id].stats)}</dl><button class="btn primary" data-equip="${e.id}" data-into="${k}">Equip</button></div>`).join('') : '<div class="muted" style="font-size:14px">You have nothing for this slot in your bank.</div>') : '';
     return `<div class="card"><div class="req">${label}</div>${it
-      ? `<h3>${it.name}</h3><dl class="stats num">${statRows(it.stats)}</dl><div class="actions"><button class="btn" data-unequip="${k}">Unequip</button><button class="btn" data-pick="${k}">${open ? 'Close' : 'Change'}</button></div>`
+      ? `<h3 class="ibox">${itemIco(id, 32)}${it.name}</h3><dl class="stats num">${statRows(it.stats)}</dl><div class="actions"><button class="btn" data-unequip="${k}">Unequip</button><button class="btn" data-pick="${k}">${open ? 'Close' : 'Change'}</button></div>`
       : `<div class="muted">Empty</div><div class="actions"><button class="btn ${cand.length ? 'primary' : ''}" data-pick="${k}">${open ? 'Close' : `Equip${cand.length ? ' (' + cand.length + ')' : ''}`}</button></div>`}${list}</div>`;
   }).join('');
   return `<div class="screen-head"><div><h2>Character</h2><p>Your adventurer and what they wear. Tap Equip on a slot to pick from what is in your Bank. You can also equip from the Bank itself.</p></div></div>
@@ -1604,7 +1764,7 @@ let dbgSearch = '', dbgCat = '';
 function dbgItemRows() {
   const q = dbgSearch.trim().toLowerCase(), qty = Math.max(1, Math.floor(+($('dbgQty') && $('dbgQty').value) || 10));
   const ids = Object.keys(ITEMS).filter(id => (!dbgCat || ITEMS[id].cat === dbgCat) && (!q || ITEMS[id].name.toLowerCase().includes(q) || id.includes(q)));
-  const rows = ids.slice(0, 60).map(id => `<div class="dbg-row"><span>${ITEMS[id].name} <span class="muted num">${ITEMS[id].cat || ''} &middot; have ${fmt(owned(id))}</span></span><button class="btn" data-dbg="give" data-id="${id}">+ Give</button></div>`).join('');
+  const rows = ids.slice(0, 60).map(id => `<div class="dbg-row"><span class="ibox">${itemIco(id, 24)}<span>${ITEMS[id].name} <span class="muted num">${ITEMS[id].cat || ''} &middot; have ${fmt(owned(id))}</span></span></span><button class="btn" data-dbg="give" data-id="${id}">+ Give</button></div>`).join('');
   return `<div class="muted" style="font-size:13px;margin-bottom:6px">${ids.length} item${ids.length === 1 ? '' : 's'} match${ids.length > 60 ? ' (showing the first 60, refine the search)' : ''}</div>${rows || '<div class="muted">No items match.</div>'}`;
 }
 function screenDebug() {
@@ -2146,6 +2306,7 @@ function sellItem(id, qty) {
   if (!n) return;
   const gp = sellPrice(id) * n;
   removeItem(id, n); state.gold += gp; tradeXp(gp); bump('sold', n);
+  { const k = state.bank.items.findIndex(x => x.id === id); selectedSlot = k >= 0 ? k : null; }
   sellArm = null; saveGame(); renderTop(); renderSide(); renderContent();
   toast(`Sold ${fmt(n)} × ${ITEMS[id].name} for ${fmt(gp)} gold.`);
 }
@@ -2158,21 +2319,13 @@ function buyItem(i) {
   toast(`Bought ${e.qty} × ${ITEMS[e.item].name}.`);
 }
 function screenMerchant() {
-  let h = `<div class="screen-head"><div><h2>Merchant</h2><p>Sell what you gather and buy basic supplies. Your Bartering level (${skillInfo('bartering').level}) gives <b>+${(sellBonus() * 100).toFixed(1).replace('.0', '')}%</b> on sales and <b>−${(buyDiscount() * 100).toFixed(1).replace('.0', '')}%</b> on purchases. Trading earns Bartering XP. Prices are placeholders.</p></div>
+  let h = `<div class="screen-head"><div><h2>Merchant</h2><p>Buy basic supplies here. To sell, open your Bank and tap an item. Your Bartering level (${skillInfo('bartering').level}) gives <b>+${(sellBonus() * 100).toFixed(1).replace('.0', '')}%</b> on sales and <b>−${(buyDiscount() * 100).toFixed(1).replace('.0', '')}%</b> on purchases. Trading earns Bartering XP. Prices are placeholders.</p></div>
     <div class="skill-summary"><div class="row"><span>Your gold</span></div><div class="big num" style="color:var(--gold)">${fmt(state.gold)} gp</div></div></div>
-    <div class="tabs"><button class="btn ${merchTab === 'sell' ? 'primary' : ''}" data-mtab="sell">Sell</button><button class="btn ${merchTab === 'buy' ? 'primary' : ''}" data-mtab="buy">Buy</button></div>`;
-  if (merchTab === 'sell') {
-    const rows = state.bank.items.filter(e => ITEMS[e.id].value > 0);
-    h += rows.length ? `<div class="card" style="margin-top:12px">` + rows.map(e => {
-      const it = ITEMS[e.id], armed = sellArm === e.id;
-      return `<div class="dg-pack"><span><b>${it.name}</b> <span class="muted num">×${fmt(e.qty)} · ${sellPrice(e.id)} gp each</span></span>
-        <span class="dg-step"><button class="btn" data-sell="${e.id}:1">Sell 1</button>
-        <button class="btn ${armed ? 'danger' : ''}" data-sell="${e.id}:all">${armed ? 'Tap again: ' + fmt(sellPrice(e.id) * e.qty) + ' gp' : 'Sell all'}</button></span></div>`;
-    }).join('') + `</div>` : `<p class="muted">Your bank has nothing to sell.</p>`;
-  } else {
+    <h3 class="sum-h" style="margin:12px 0 0">For sale</h3>`;
+  {
     h += `<div class="grid" style="margin-top:12px">` + SHOP.map((e, i) => {
       const it = ITEMS[e.item], price = buyPrice(e), can = state.gold >= price;
-      return `<div class="card"><div class="req">${e.cat}</div><h3>${it.name}${e.qty > 1 ? ' ×' + e.qty : ''}</h3><p class="muted" style="margin:0">${it.desc}</p>
+      return `<div class="card"><div class="req">${e.cat}</div><h3 class="ibox">${itemIco(e.item, 32)}${it.name}${e.qty > 1 ? ' ×' + e.qty : ''}</h3><p class="muted" style="margin:0">${it.desc}</p>
         <div class="actions"><button class="btn ${can ? 'primary' : ''}" data-buy="${i}" ${can ? '' : 'disabled'}>Buy for ${fmt(price)} gp</button></div></div>`;
     }).join('') + `</div>`;
   }
@@ -2666,6 +2819,7 @@ document.addEventListener('click', e => {
   if (t.dataset.wloc) { worldSel = t.dataset.wloc; return renderContent(); }
   if (t.dataset.claim) { const [l, i] = t.dataset.claim.split(':'); return claimQuest(l, +i); }
   if (t.dataset.mtab) { merchTab = t.dataset.mtab; sellArm = null; return renderContent(); }
+  if (t.dataset.btab !== undefined) { bankTab = t.dataset.btab; selectedSlot = null; sellArm = null; return renderContent(); }
   if (t.dataset.buy) return buyItem(+t.dataset.buy);
   if (t.dataset.sell) {
     const [id, q] = t.dataset.sell.split(':');
@@ -2707,7 +2861,7 @@ document.addEventListener('click', e => {
   }
   if (t.dataset.start) { const [s, a] = t.dataset.start.split(':'); return startActivity(s, a); }
   if ('stop' in t.dataset) return stopActivity();
-  if (t.dataset.slot !== undefined) { const i = +t.dataset.slot; selectedSlot = selectedSlot === i ? null : i; return renderContent(); }
+  if (t.dataset.slot !== undefined) { const i = +t.dataset.slot; selectedSlot = selectedSlot === i ? null : i; sellArm = null; return renderContent(); }
   if (t.id === 'startPlay') return begin();
   if (t.id === 'startNew') {
     if (!startNewArmed) { startNewArmed = true; t.textContent = 'Tap again to erase save'; return; }
