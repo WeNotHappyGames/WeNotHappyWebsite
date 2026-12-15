@@ -979,6 +979,18 @@ const STAT={atk:'Attack',def:'Defense',spd:'Speed'};
 /* a team entry is a murk id, or a roguelike spec {id,lv,k,hpf,hpm,dm,dr,sp,perks,ref} */
 function newMon(x){const o=typeof x==='object'?x:null,id=o?o.id:x,max=Math.max(1,Math.round(DEX[id].hp*(o?o.k*(o.hpm||1):1)));
   return{id,lv:o&&o.lv,k:o?o.k:1,dm:o&&o.dm||1,dr:o&&o.dr||1,sp:o&&o.sp||1,perks:o&&o.perks||[],ref:o&&o.ref,used:false,hp:o&&o.hpf!==undefined?Math.round(max*o.hpf):max,max,status:null,snare:0,st:{atk:0,def:0,spd:0},fresh:true,turns:0,ab:CHARGES[DEX[id].ab],pp:Object.fromEntries(DEX[id].moves.map(n=>[n,M[n].uses+(o&&o.perks&&o.perks.includes('stock')?2:0)]))}}
+/* Battles mode: 3 Big Heals, a Revive, and a cure for each status the enemy team can inflict */
+const AB_INFLICTS={'Boilover':'rot','Open Wounds':'rot','Deadly Lure':'snare'}; /* hand-coded abilities */
+const CURE_FOR={poison:5,rot:6,para:7,snare:8};
+function duelBag(foes){
+  const found=new Set();
+  for(const m of foes){const d=DEX[m.id],e=X[d.ab];
+    for(const n of d.moves)if(M[n].status)found.add(M[n].status);
+    if(e&&e.status)found.add(e.status);
+    if(AB_INFLICTS[d.ab])found.add(AB_INFLICTS[d.ab]);
+  }
+  return[1,1,1,9,...Object.keys(CURE_FOR).filter(k=>found.has(k)).map(k=>CURE_FOR[k])];
+}
 function newBattle(mine,foes,rng=Math.random){return{bags:[makeBag(rng),makeBag(rng)],rng,turn:0,log:[],sides:[{team:mine.map(newMon),a:0},{team:foes.map(newMon),a:0}],winner:null}}
 const act=(b,s)=>b.sides[s].team[b.sides[s].a];
 const dx=m=>DEX[m.id];
@@ -1913,6 +1925,7 @@ function draft(){
 const $=s=>app.querySelector(s);
 function fight(){
   B=RUN?rogueMake(RUN):newBattle(team,enemy);
+  if(!RUN)B.bags[0]=duelBag(B.sides[1].team);
   /* random scene, never the same twice in a row */
   scene=(scene+1+Math.floor(Math.random()*(BGS.length-1)))%BGS.length;busy=false;menu='moves';history=[];gen++;
   /* the old stage is about to be replaced: move the pause controls out first so they are not deleted with it */
@@ -2330,6 +2343,7 @@ function launchCinematic(){
     else if(text){const span=document.createElement('span');span.textContent=text;card.append(span)}
   };
   // Run the real battle engine in AI-versus-AI mode for every loop.
+  const mineBefore={team:team.slice(),enemy:enemy.slice(),level}; /* the intro borrows these; give them back */
   team=[0,25,66,83];enemy=[98,143,177,155];level=2;RUN=null;cinematicAutoplay=true;paused=false;
   document.body.classList.add('md-cinematic-active');
   fight();byId('pausebtn').hidden=true;byId('pause').hidden=true;
@@ -2356,7 +2370,7 @@ function launchCinematic(){
   }
   function finish(){
     if(ended)return;ended=true;cleanup();cinematicAutoplay=false;
-    root.remove();MUSIC.stop();showMenu();
+    root.remove();MUSIC.stop();({team,enemy,level}=mineBefore);showMenu();
   }
   function onKey(e){
     if(ended)return;
