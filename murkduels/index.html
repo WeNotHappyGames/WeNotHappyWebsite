@@ -332,6 +332,7 @@ table{border-collapse:collapse;font-size:12px;margin-top:8px}td,th{border:1px so
 .panel,.deckbox,.msg{position:relative;padding:4px}
 .panel::after,.msg::after,.deckbox::after,.hud::after{content:"";position:absolute;width:38px;height:28px;top:-24px;right:-20px;background:var(--eyes) center/contain no-repeat;pointer-events:none}
 .deckbox{margin-top:8px}
+
 .cmdbar.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:stretch}.cmdbar.main .msg{margin:10px 0 0;font-size:21px;min-height:0}.cmdbar.main .deckbox{margin:10px 0 0}.cmdbar.main{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}.cmdbar.main .deckbox,.cmdbar.main .msg{border-width:10px!important;border-image-width:10px!important;padding:0!important}.cmdbar.main .primary{font-size:17px!important}.mainmenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.mainmenu button{font-size:13px;min-height:0;min-width:0;padding:0;border-width:8px!important;border-image-width:8px!important;overflow:hidden;white-space:nowrap}.cmdbar.main .primary{font-size:20px;padding:0 2px}#keep,#psw{font-size:16px}
 .msg{margin:10px 0 4px;min-height:72px;justify-content:center;text-align:center}
 .hud{border-width:12px;border-image-width:12px;padding:0 2px;text-align:center}
@@ -514,6 +515,8 @@ body:has(#stage):not(.md-cinematic-active) .cmdbar.sub .backbtn{font-size:16px!i
   #pause .vol img{width:20px!important;height:20px!important}
   #pause button,#pause a,#pause #resume,#pause #mainsite{min-height:30px!important;height:30px!important}
 }
+body .deckbox .mainmenu button:disabled{filter:grayscale(.8) brightness(.7)!important}
+.pvcode{font:44px/1.1 var(--disp);letter-spacing:.25em;text-align:center;margin:10px 0}.pvin{width:96px;text-transform:uppercase;text-align:center;font:inherit;letter-spacing:.2em;background:var(--panel2);color:var(--ink);border:2px solid var(--edge);border-radius:4px;padding:6px}
 </style>
 <main id="app"></main>
 <style>
@@ -1031,7 +1034,7 @@ const usable=m=>{const l=dx(m).moves.filter(n=>m.pp[n]>0&&!(M[n].once&&m.last===
 function spend(b,s){const m=act(b,s);m.ab--;say(b,`${who(b,s)}'s ${dx(m).ab}! (${m.ab} left)`,{ability:s,name:dx(m).ab})}
 const stage=v=>v>=0?1+.3*v:1/(1-.3*v);
 const speed=m=>dx(m).spd*(m.sp||1)*stage(m.st.spd)*(m.status==='snare'||m.status==='para'?.5:1);
-const who=(b,s)=>(s?'Enemy ':'')+dx(act(b,s)).name;
+const who=(b,s)=>b.pvp?`⟦${s}||Enemy ⟧${dx(act(b,s)).name}`:(s?'Enemy ':'')+dx(act(b,s)).name;
 function say(b,msg,fx){b.log.push({msg,fx,sides:b.sides.map(x=>({a:x.a,team:x.team.map(m=>({id:m.id,hp:m.hp,max:m.max,status:m.status,ab:m.ab,st:{...m.st}}))}))})}
 const alive=(b,s)=>b.sides[s].team.filter(m=>m.hp>0).length;
 
@@ -1104,7 +1107,7 @@ function swap(b,s,i){
   const old=act(b,s);
   old.st={atk:0,def:0,spd:0}; old.daze=false; if(old.status==='snare')old.status=null;
   b.sides[s].a=i; const m=act(b,s); m.fresh=true; m.used=true; m.turns=0; m.last=null;
-  say(b,s?`The enemy sends out ${dx(m).name}!`:`Go, ${dx(m).name}!`,{enter:s});
+  say(b,b.pvp?`⟦${s}|Go, ${dx(m).name}!|The enemy sends out ${dx(m).name}!⟧`:s?`The enemy sends out ${dx(m).name}!`:`Go, ${dx(m).name}!`,{enter:s});
 }
 function start(b){for(const s of[0,1])swap(b,s,Math.max(0,b.sides[s].team.findIndex(m=>m.hp>0)));const o=speed(act(b,0))>=speed(act(b,1))?[0,1]:[1,0];o.forEach(s=>enter(b,s))}
 
@@ -1246,12 +1249,12 @@ function checkWin(b){
   if(b.winner!==null)return true;
   const a=alive(b,0),c=alive(b,1);
   if(a&&c)return false;
-  b.winner=a?0:c?1:2; say(b,b.winner===0?'You win the battle!':b.winner===1?'Your team has fallen.':'Both teams fell. A draw.'); return true;
+  b.winner=a?0:c?1:2; say(b,b.pvp&&b.winner<2?`⟦${b.winner}|You win the battle!|Your team has fallen.⟧`:b.winner===0?'You win the battle!':b.winner===1?'Your team has fallen.':'Both teams fell. A draw.'); return true;
 }
 function useItem(b,s,i,target){
   const it=ITEMS[b.bags[s][i]],m=act(b,s);
   b.bags[s].splice(i,1);
-  say(b,s?`The enemy trainer used ${it.name}!`:`You used ${it.name}!`,{item:s});
+  say(b,b.pvp?`⟦${s}|You used ${it.name}!|The enemy trainer used ${it.name}!⟧`:s?`The enemy trainer used ${it.name}!`:`You used ${it.name}!`,{item:s});
   if(it.revive){const t=b.sides[s].team[target];
     if(!t||t.hp>0){say(b,'It had no effect.');return}
     Object.assign(t,{hp:Math.round(t.max*it.revive),status:null,snare:0,daze:false,st:{atk:0,def:0,spd:0}});say(b,`${dx(t).name} is back on its feet!`);return}
@@ -1898,6 +1901,7 @@ function chart(){return `<details><summary>Type chart</summary><p class="dim">St
 /* ---------- main menu ---------- */
 let menuScene=Math.floor(Math.random()*13);
 function showMenu(){
+  if(PVP||pvpLobby)pvpClose();pvpMode=false;
   B=null;gen++;RUN=null;
   byId('pausebtn').hidden=true;
   byId('pause').hidden=true;
@@ -1907,13 +1911,15 @@ function showMenu(){
     <nav aria-label="Main menu">
       <button class="primary" id="m-rogue">Roguelike</button>
       <button class="primary" id="m-battles">Battles</button>
+      <button class="primary" id="m-pvp">PvP</button>
       <button id="m-options">Options</button>
       <a href="https://wenothappy.com">Return to main site</a>
     </nav>
     <p class="note" id="m-note" aria-live="polite"></p></div>`;
   window.scrollTo(0,0);
   byId('m-rogue').onclick=rogueEnter;
-  byId('m-battles').onclick=draft;
+  byId('m-battles').onclick=()=>{pvpMode=false;draft()};
+  byId('m-pvp').onclick=()=>{pvpMode=true;pickSide=0;draft()};
   byId('m-options').onclick=()=>setPause(true);
 }
 
@@ -1926,9 +1932,9 @@ function draft(){
   const side=pickSide?enemy:team,who=pickSide?'enemy team':'team';
   const slots=(arr,n)=>[0,1,2,3].map(k=>arr[k]!==undefined?`<button class="slot" data-drop="${arr[k]}" data-from="${n}" title="Remove ${DEX[arr[k]].name}">${img(arr[k])}</button>`:'<div class="slot empty"></div>').join('');
   const list=DEX.map((d,i)=>i).filter(i=>!filter||DEX[i].types.includes(filter));
-  app.innerHTML=`<header><h1><img class="logo" src="${LOGO}" alt="Murk Duels"></h1><button class="tomenu" id="home">Main menu</button><p class="dim">Pick 4. Your first pick leads. You can pick the enemy murks too.</p></header>
+  app.innerHTML=`<header><h1><img class="logo" src="${LOGO}" alt="Murk Duels"></h1><button class="tomenu" id="home">Main menu</button><p class="dim">${pvpMode?'PvP: pick 4, then create a lobby or join with a code.':'Pick 4. Your first pick leads. You can pick the enemy murks too.'}</p></header>
   <div class="draft"><section class="panel gridbox">
-    <div class="row sides" role="group" aria-label="Who are you picking for"><button data-side="0" aria-pressed="${!pickSide}" class="chipf">Your team ${team.length}/4</button><button data-side="1" aria-pressed="${!!pickSide}" class="chipf">Enemy team ${enemy.length}/4</button></div>
+    <div class="row sides" ${pvpMode?'hidden':''} role="group" aria-label="Who are you picking for"><button data-side="0" aria-pressed="${!pickSide}" class="chipf">Your team ${team.length}/4</button><button data-side="1" aria-pressed="${!!pickSide}" class="chipf">Enemy team ${enemy.length}/4</button></div>
     ${pickSide?`<p class="dim sidenote">${customEnemy?'Tap murks to build the enemy team.':'The enemy is random. Tap a murk to start picking your own.'}</p>`:''}
     <div class="row">${['',...TYPES.filter(t=>DEX.some(d=>d.types.includes(t)))].map(t=>`<button data-f="${t}" aria-pressed="${filter===t}" class="chipf">${t||'All'}</button>`).join('')}</div>
     <div class="grid">${list.map(i=>{const k=side.indexOf(i);return `<button class="card ${k>=0?'picked':''} ${view===i?'view':''}" data-m="${i}">${img(i)}<span class="nm">${DEX[i].name}</span><span class="dots">${DEX[i].types.map(t=>`<i style="background:${TCOL[t]}" title="${t}"></i>`).join('')}</span>${k>=0?`<span class="n">${k+1}</span>`:''}</button>`}).join('')}</div>
@@ -1938,14 +1944,15 @@ function draft(){
     <div class="panel"><h2>Your team ${team.length}/4</h2>
       <div class="slots" style="margin:8px 0">${slots(team,0)}</div>
       <div class="row"><button id="rand">Random team</button><button id="clear" ${team.length?'':'disabled'}>Clear</button></div></div>
-    <div class="panel"><h2>Enemy team ${enemy.length}/4</h2>
+    ${pvpMode?pvpPanel():`<div class="panel"><h2>Enemy team ${enemy.length}/4</h2>
       <div class="slots" style="margin:8px 0">${slots(enemy,1)}</div>
       <div class="row" style="margin-bottom:8px"><button id="reroll">Random enemy</button><button id="eclear" ${enemy.length?'':'disabled'}>Clear</button></div>
-      <div class="row"><label for="lvl">Opponent AI</label><select id="lvl">${['Easy','Normal','Hard'].map((n,i)=>`<option value="${i}" ${i===level?'selected':''}>${n}</option>`).join('')}</select><span class="sp"></span><button class="primary" id="fight" ${team.length===4&&enemy.length===4?'':'disabled'}>Fight</button></div></div>
+      <div class="row"><label for="lvl">Opponent AI</label><select id="lvl">${['Easy','Normal','Hard'].map((n,i)=>`<option value="${i}" ${i===level?'selected':''}>${n}</option>`).join('')}</select><span class="sp"></span><button class="primary" id="fight" ${team.length===4&&enemy.length===4?'':'disabled'}>Fight</button></div></div>`}
     <div class="panel">${detail(view)}<button id="toggle" style="margin-top:8px;width:100%" ${side.length===4&&!side.includes(view)&&!(pickSide&&!customEnemy)?'disabled':''}>${side.includes(view)&&!(pickSide&&!customEnemy)?'Remove from '+who:side.length===4&&!(pickSide&&!customEnemy)?'Team is full':'Add to '+who}</button></div>
   </aside></div>`;
   window.scrollTo(0,y);
   const toggle=(i,n=pickSide)=>{
+    if(pvpMode&&pvpLobby)return;
     if(n){
       if(!customEnemy){customEnemy=true;enemy=[]}  /* first hand pick replaces the random team */
       const k=enemy.indexOf(i);if(k>=0)enemy.splice(k,1);else if(enemy.length<4)enemy.push(i);
@@ -1963,22 +1970,192 @@ function draft(){
     if(n&&!customEnemy){customEnemy=true;enemy.splice(enemy.indexOf(i),1);draft()}else toggle(i,n)});
   const $=id=>document.getElementById(id);
   $('toggle').onclick=()=>toggle(view);
-  $('rand').onclick=()=>{team=makeEnemy([]);reroll();view=team[0];save();draft()};
-  $('clear').onclick=()=>{team=[];save();draft()};
+  $('rand').onclick=()=>{if(pvpMode&&pvpLobby)return;team=makeEnemy([]);reroll();view=team[0];save();draft()};
+  $('clear').onclick=()=>{if(pvpMode&&pvpLobby)return;team=[];save();draft()};
+  if(pvpMode)pvpBind();else{
   $('reroll').onclick=()=>{customEnemy=false;enemy=makeEnemy(team);draft()};
   $('eclear').onclick=()=>{customEnemy=true;enemy=[];pickSide=1;draft()};
   $('lvl').onchange=e=>{level=+e.target.value;save()};
-  $('fight').onclick=fight;
+  $('fight').onclick=fight;}
   $('home').onclick=showMenu;
+}
+
+/* ---------- PvP: lobby code, the host runs the battle ---------- */
+let PVP=null,pvpName='Player',pvpMode=false,pvpLobby=null,pvpNote='',pvpBeatT=null;
+const PV_RE=/⟦(\d)\|([^|⟧]*)\|([^⟧]*)⟧/g;
+const PV_SIDE=['hit','lunge','cast','heal','boost','status','ability','faint','enter','item'];
+/* events are written from the host's view; viewer 1 gets them mirrored */
+function pvEvents(evs,v){
+  return evs.map(e=>{const fx=e.fx?{...e.fx}:e.fx;
+    if(v===1&&fx)for(const k of PV_SIDE)if(fx[k]!==undefined)fx[k]=1-fx[k];
+    return{...e,fx,msg:(e.msg||'').replace(PV_RE,(_,s,o,t)=>+s===v?o:t),sides:v===1?[e.sides[1],e.sides[0]]:e.sides}});
+}
+const pvSnap=b=>JSON.stringify({sides:b.sides,bags:b.bags,turn:b.turn,winner:b.winner});
+function pvUnsnap(str,v){
+  const o=JSON.parse(str);
+  if(v===1){o.sides.reverse();o.bags.reverse();if(o.winner===0||o.winner===1)o.winner=1-o.winner}
+  return{...o,rng:Math.random,log:[],pvp:true};
+}
+function pvNet(code){
+  if(window.__PVP_NET)return window.__PVP_NET(code);
+  const sb=window.WNH&&window.WNH.supabase;if(!sb)return null;
+  const ch=sb.channel('murkduel-'+code,{config:{broadcast:{self:false}}});
+  const net={onmsg:null,send:m=>{try{ch.send({type:'broadcast',event:'m',payload:m})}catch(e){}},close:()=>{try{sb.removeChannel(ch)}catch(e){}}};
+  ch.on('broadcast',{event:'m'},p=>net.onmsg&&net.onmsg(p.payload)).subscribe();
+  return net;
+}
+const PV_ABC='ABCDEFGHJKMNPQRSTUVWXYZ';
+const pvCode=()=>Array.from({length:4},()=>PV_ABC[Math.floor(Math.random()*PV_ABC.length)]).join('');
+(async()=>{try{const w=window.WNH;if(!w||!w.supabase)return;const {data}=await w.supabase.auth.getSession();const u=data&&data.session&&data.session.user;
+  if(u){const n=(u.user_metadata&&(u.user_metadata.username||u.user_metadata.name||u.user_metadata.full_name))||(u.email||'').split('@')[0];if(n)pvpName=String(n).slice(0,14)}}catch(e){}})();
+const pvClean=n=>String(n||'Player').replace(/[<>&"'`]/g,'').slice(0,14)||'Player';
+function pvpPanel(){
+  const ok=team.length===4;
+  if(pvpLobby)return `<div class="panel"><h2>PvP lobby</h2>${pvpLobby.host?`<p class="dim">Share this code with a friend:</p><div class="pvcode">${pvpLobby.code}</div>`:`<p class="dim">Joining ${pvpLobby.code}…</p>`}<p class="dim" id="pvnote">${pvpLobby.note||''}</p><div class="row"><button id="pvcancel">Cancel</button></div></div>`;
+  return `<div class="panel"><h2>PvP</h2><div class="row"><button class="primary" id="pvcreate" ${ok?'':'disabled'}>Create lobby</button></div><div class="row" style="margin-top:8px"><input id="pvcode" class="pvin" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="pvjoin" ${ok?'':'disabled'}>Join</button></div><p class="dim" id="pvnote">${ok?'':'Pick 4 murks first. '}${pvpNote}</p></div>`;
+}
+function pvpBind(){
+  const g=id=>document.getElementById(id);
+  if(pvpLobby){g('pvcancel').onclick=()=>{pvpClose();draft()};return}
+  g('pvcreate').onclick=pvpHostOpen;
+  g('pvjoin').onclick=()=>{const c=(g('pvcode').value||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4){pvpNote='Enter the 4 letter code.';draft();return}pvpJoin(c)};
+}
+function pvpClose(){
+  clearInterval(pvpBeatT);if(PVP)clearInterval(PVP.tt);
+  const L=pvpLobby;if(L){clearInterval(L.timer);try{L.net.close()}catch(e){}}
+  if(PVP){if(!PVP.gone)PVP.net.send({t:'leave'});try{PVP.net.close()}catch(e){}}
+  PVP=null;pvpLobby=null;
+}
+function pvpLeave(){MUSIC.stop(true);pvpClose();showMenu()}
+function pvpHostOpen(){
+  const code=pvCode(),net=pvNet(code);
+  if(!net){pvpNote='PvP needs the site connection. Open the game from wenothappy.com while online.';return draft()}
+  pvpNote='';pvpLobby={host:true,code,net,note:'Waiting for a friend to join…'};
+  net.onmsg=pvpMsg;draft();
+}
+function pvpJoin(code){
+  const net=pvNet(code);
+  if(!net){pvpNote='PvP needs the site connection. Open the game from wenothappy.com while online.';return draft()}
+  const gid=Math.random().toString(36).slice(2,10);
+  pvpNote='';pvpLobby={host:false,code,net,gid,note:'Looking for the lobby…'};
+  net.onmsg=pvpMsg;
+  let tries=0;
+  const hello=()=>{
+    if(!pvpLobby||pvpLobby.gid!==gid)return;
+    if(++tries>20){clearInterval(pvpLobby.timer);pvpLobby.note='No lobby found. Check the code and try again.';const n=document.getElementById('pvnote');if(n)n.textContent=pvpLobby.note;return}
+    net.send({t:'hello',gid,team:team.slice(),name:pvpName});
+  };
+  pvpLobby.timer=setInterval(hello,1500);hello();draft();
+}
+function pvpHostStart(gt,net,code,gid,sid,opp){
+  const b=newBattle(team,gt);b.pvp=true;
+  b.bags[0]=duelBag(b.sides[1].team);b.bags[1]=duelBag(b.sides[0].team);
+  b.log=[];start(b);const first=b.log.slice();b.log=[];
+  const scn=Math.floor(Math.random()*BGS.length);
+  PVP={host:true,me:0,opp:pvClean(opp),net,code,gid,gt,sid,n:0,B:b,scene:scn,first,pend:[null,null],rq:[false,false],seen:Date.now(),gone:false};
+  PVP.startMsg={t:'start',gid,sid,scene:scn,first,state:pvSnap(b),name:pvpName};
+  net.send(PVP.startMsg);pvpLobby=null;pvpBeat();fight();
+}
+function pvpLabel(){
+  const old=document.getElementById('bno');if(old)old.remove();
+  const e=document.createElement('div');e.id='bno';e.textContent='vs '+PVP.opp;document.getElementById('stage').append(e);
+  const place=()=>{const sp=document.getElementById('speedbtn'),st=document.getElementById('stage');if(!sp||!st||!e.isConnected)return;
+    sp.style.setProperty('right',(st.getBoundingClientRect().right-e.getBoundingClientRect().left+4)+'px','important')};
+  place();if(window.ResizeObserver)new ResizeObserver(place).observe(e);document.fonts&&document.fonts.ready.then(place);
+}
+const PV_TURN=60;
+function pvpTimer(on){
+  clearInterval(PVP&&PVP.tt);if(!PVP)return;
+  const e=document.getElementById('bno');
+  if(!on){PVP.tt=null;if(e)e.textContent='vs '+PVP.opp;return}
+  let left=PV_TURN;const tick=()=>{
+    const e=document.getElementById('bno');if(e)e.textContent=`vs ${PVP.opp} · ${left}s`;
+    if(left--<=0){clearInterval(PVP.tt);pvpAuto()}};
+  tick();PVP.tt=setInterval(tick,1000);
+}
+function pvpAuto(){ /* out of time: play a random legal move, or the first murk left */
+  if(!PVP||PVP.gone||busy||B.winner!==null||menu==='wait'||menu==='gone')return;
+  if(act(B,0).hp<=0){const i=B.sides[0].team.findIndex(m=>m.hp>0);if(i>=0)pvpAct({swap:i})}
+  else pvpAct(choose(B,0,0));
+}
+function pvpBeat(){
+  clearInterval(pvpBeatT);
+  pvpBeatT=setInterval(()=>{if(!PVP)return;PVP.net.send({t:'ping'});if(!PVP.gone&&Date.now()-PVP.seen>20000)pvpGone('Opponent disconnected.')},3000);
+}
+function pvpGone(text){
+  if(!PVP||PVP.gone)return;
+  PVP.gone=true;pvpTimer(false);PVP.goneText=text;
+  if(busy||!B)return;
+  if(B.winner===null){menu='gone';deck();$('#msg').textContent=text}else deck();
+}
+function pvpMsg(m){
+  if(!m||typeof m!=='object')return;
+  const L=pvpLobby;
+  if(PVP)PVP.seen=Date.now();
+  if(m.t==='hello'){
+    if(PVP&&PVP.host){PVP.net.send(m.gid===PVP.gid?PVP.startMsg:{t:'full',gid:m.gid});return}
+    if(L&&L.host&&Array.isArray(m.team)&&m.team.length===4&&new Set(m.team).size===4&&m.team.every(i=>DEX[i]))pvpHostStart(m.team,L.net,L.code,m.gid,1,m.name);
+  }else if(m.t==='full'){
+    if(L&&!L.host&&m.gid===L.gid){clearInterval(L.timer);pvpNote='That lobby is full.';pvpClose();draft()}
+  }else if(m.t==='start'){
+    const ok=(L&&!L.host&&m.gid===L.gid)||(PVP&&!PVP.host&&m.gid===PVP.gid&&m.sid>PVP.sid);
+    if(!ok)return;
+    const net=L?L.net:PVP.net;if(L)clearInterval(L.timer);
+    PVP={host:false,me:1,opp:pvClean(m.name),net,code:(L||PVP).code,gid:m.gid,sid:m.sid,n:0,B:pvUnsnap(m.state,1),scene:m.scene,first:m.first,pend:[null,null],rq:[false,false],seen:Date.now(),gone:false};
+    pvpLobby=null;pvpBeat();fight();
+  }else if(!PVP){return
+  }else if(m.t==='act'){
+    if(PVP.host&&m.sid===PVP.sid&&m.a&&typeof m.a==='object'&&!PVP.pend[1]){PVP.pend[1]=m.a;pvpTryRun()}
+  }else if(m.t==='ev'){
+    if(!PVP.host&&m.sid===PVP.sid&&m.n>PVP.n){PVP.n=m.n;B=PVP.B=pvUnsnap(m.state,1);play(pvEvents(m.events,1))}
+  }else if(m.t==='rematch'){
+    if(m.sid!==PVP.sid)return;PVP.rq[1]=true;
+    if(PVP.host&&PVP.rq[0])pvpHostStart(PVP.gt,PVP.net,PVP.code,PVP.gid,PVP.sid+1,PVP.opp);
+    else if(B&&B.winner!==null&&!busy)deck();
+  }else if(m.t==='leave'){pvpGone('Opponent left the match.')}
+}
+function pvpAct(a){
+  if(PVP.gone)return;pvpTimer(false);
+  PVP.pend[PVP.me]=a;menu='wait';deck();$('#msg').textContent='Waiting for opponent…';
+  if(PVP.host)pvpTryRun();else PVP.net.send({t:'act',a,sid:PVP.sid});
+}
+function pvpTryRun(){
+  if(!PVP||!PVP.host||busy||PVP.gone||B.winner!==null)return;
+  const need=[0,1].map(s=>act(B,s).hp<=0),P=PVP.pend;let ev;
+  if(need[0]||need[1]){
+    if(![0,1].every(s=>!need[s]||(P[s]&&P[s].swap!==undefined)))return;
+    ev=[];for(const s of[0,1])if(need[s])ev.push(...replace(B,s,P[s].swap));
+  }else{
+    if(!P[0]||!P[1])return;
+    ev=playTurn(B,P[0],P[1]);
+  }
+  PVP.pend=[null,null];PVP.n++;
+  PVP.net.send({t:'ev',sid:PVP.sid,n:PVP.n,events:ev,state:pvSnap(B)});
+  play(pvEvents(ev,0));
+}
+function pvpAfter(){
+  busy=false;pvpTimer(false);
+  if(PVP.gone&&B.winner===null){menu='gone';deck();$('#msg').textContent=PVP.goneText;return}
+  if(B.winner!==null){menu='moves';deck();return}
+  if(act(B,0).hp<=0){menu='forced';deck();$('#msg').textContent='Choose who goes in next.';pvpTimer(true)}
+  else if(act(B,1).hp<=0){menu='wait';deck();$('#msg').textContent='Waiting for opponent to choose…'}
+  else{menu='moves';deck();$('#msg').textContent=`What will ${DEX[act(B,0).id].name} do?`;pvpTimer(true)}
+  pvpTryRun();
+}
+function pvpWinDeck(d){
+  const r=PVP.rq;
+  d.innerHTML=`<div class="row"><h2>${['Victory','Defeat','Draw'][B.winner]}</h2><span class="dim">${B.turn} turns</span><span class="sp"></span><button id="pvre" ${PVP.gone||r[0]?'disabled':''}>${r[0]?'Waiting…':r[1]?'Accept rematch':'Rematch'}</button><button class="primary" id="pvleave">Leave</button></div>${PVP.gone?`<p class="dim">${PVP.goneText}</p>`:''}`;
+  $('#pvleave').onclick=pvpLeave;
+  $('#pvre').onclick=()=>{PVP.rq[0]=true;PVP.net.send({t:'rematch',sid:PVP.sid});if(PVP.host&&PVP.rq[1])pvpHostStart(PVP.gt,PVP.net,PVP.code,PVP.gid,PVP.sid+1,PVP.opp);else deck()};
 }
 
 /* ---------- battle view ---------- */
 const $=s=>app.querySelector(s);
 function fight(){
-  B=RUN?rogueMake(RUN):newBattle(team,enemy);
-  if(!RUN)B.bags[0]=duelBag(B.sides[1].team);
+  B=PVP?PVP.B:RUN?rogueMake(RUN):newBattle(team,enemy);
+  if(!RUN&&!PVP)B.bags[0]=duelBag(B.sides[1].team);
   /* random scene, never the same twice in a row */
-  scene=(scene+1+Math.floor(Math.random()*(BGS.length-1)))%BGS.length;busy=false;menu='moves';history=[];incoming=null;decided=false;gen++;
+  scene=PVP?PVP.scene:(scene+1+Math.floor(Math.random()*(BGS.length-1)))%BGS.length;busy=false;menu='moves';history=[];incoming=null;decided=false;gen++;
   /* the old stage is about to be replaced: move the pause controls out first so they are not deleted with it */
   document.body.append(byId('pausebtn'),byId('pause'));
   app.innerHTML=`<div class="stage" id="stage"><img class="bgimg${scene>3?' wide':''}" src="${BGS[scene]}" alt=""><button id="speedbtn" type="button" aria-label="Battle speed">1x</button><div class="pad p0"></div><div class="pad p1"></div>
@@ -1992,11 +2169,11 @@ function fight(){
   speedButton.onclick=cycleGameSpeed;
   battleStage.append(byId('pausebtn'),byId('pause'));
   byId('pausebtn').hidden=false;
-  rogueLabel();
+  rogueLabel();if(PVP)pvpLabel();
   MUSIC.start();
   window.scrollTo(0,0);
   FX.mount($('#stage'),$('#vfx'),scene);
-  B.log=[];start(B);play(B.log);
+  if(PVP){play(pvEvents(PVP.first,PVP.me))}else{B.log=[];start(B);play(B.log)}
 }
 function hud(s,snap){
   const side=snap[s],m=side.team[side.a],d=DEX[m.id],pct=m.hp/m.max*100,el=$('#h'+s);
@@ -2055,6 +2232,7 @@ async function play(events){
     await wait(e.msg.length>30?950:fx.dmg&&!e.msg?420:700);
   }
   if(g!==gen)return;
+  if(PVP)return pvpAfter();
   /* Opening cinematic: both sides use the same battle AI and normal event renderer. */
   if(cinematicAutoplay&&B.winner===null){
     if(act(B,0).hp<=0){const next=bestSwitch(B,0,2);if(next!==undefined)return play(replace(B,0,next));}
@@ -2077,6 +2255,7 @@ async function play(events){
 }
 function turn(a){
   if(busy)return;
+  if(PVP)return pvpAct(a);
   play(playTurn(B,a,choose(B,1,aiLvl())));
 }
 /* bench matchup as arrows: +1 for each of hitting it super effectively and resisting it, -1 for the reverse */
@@ -2091,15 +2270,19 @@ function deck(){
   const d=$('#deck');if(!d)return;
   if(busy){d.innerHTML=`<button id="skip" style="width:100%">Next ▸</button>`;$('#skip').onclick=()=>skip&&skip();return}
   if(B.winner!==null&&RUN){MUSIC.stop();rogueDeck(d);return}
+  if(B.winner!==null&&PVP){MUSIC.stop();pvpWinDeck(d);return}
   if(B.winner!==null){
     MUSIC.stop();
     d.innerHTML=`<div class="row"><h2>${['Victory','Defeat','Draw'][B.winner]}</h2><span class="dim">${B.turn} turns</span><span class="sp"></span><button id="again">Rematch</button><button id="new">New enemy</button><button class="primary" id="back">Change team</button></div>`;
     $('#again').onclick=fight;$('#new').onclick=()=>{customEnemy=false;enemy=makeEnemy(team);fight()};$('#back').onclick=()=>{reroll();draft()};return}
   const me=act(B,0),foe=act(B,1),dd=DEX[me.id];
-  const bar=$('#cmdbar');if(bar){const main=menu==='moves'||menu==='preview';bar.classList.toggle('main',main);bar.classList.toggle('sub',!main);bar.classList.toggle('info',menu==='info')}
-  if(menu==='moves'){
+  const bar=$('#cmdbar');if(bar){const main=menu==='moves'||menu==='preview'||menu==='wait'||menu==='gone';bar.classList.toggle('main',main);bar.classList.toggle('sub',!main);bar.classList.toggle('info',menu==='info')}
+  if(menu==='wait'||menu==='gone'){
+    d.innerHTML=menu==='gone'?`<div class="row" style="justify-content:center"><button class="primary" id="pvleave">Leave</button></div>`:`<p class="dim" style="text-align:center;margin:10px 0">Waiting for opponent…</p>`;
+    if(menu==='gone')$('#pvleave').onclick=pvpLeave;
+  }else if(menu==='moves'){
     $('#msg').textContent=`What will ${dd.name} do?`;
-    d.innerHTML=`<div class="mainmenu"><button id="fi" class="primary">Fight</button><button id="bag" ${B.bags[0].length?'':'disabled'}>Bag</button><button id="sw" ${canSwitch(B,0)?'':'disabled'}>Murks</button><button id="info">Info</button></div>${canSwitch(B,0)?'':'<p class="dim center" style="margin:4px 0 0;font-size:11px">Held in place.</p>'}`;
+    d.innerHTML=`<div class="mainmenu"><button id="fi" class="primary" style="border:4px solid #ff8a78!important;border-image:none!important;border-radius:8px!important;background:#d8402f!important;color:#fff!important;box-shadow:inset 0 -4px 0 rgba(0,0,0,.28)!important">Fight</button><button id="bag" style="border:4px solid #ffd666!important;border-image:none!important;border-radius:8px!important;background:#d89a1f!important;color:#201400!important;box-shadow:inset 0 -4px 0 rgba(0,0,0,.28)!important" ${B.bags[0].length?'':'disabled'}>Bag</button><button id="sw" style="border:4px solid #7be39a!important;border-image:none!important;border-radius:8px!important;background:#2f9a4e!important;color:#fff!important;box-shadow:inset 0 -4px 0 rgba(0,0,0,.28)!important" ${canSwitch(B,0)?'':'disabled'}>Murks</button><button id="info" style="border:4px solid #8fc0ff!important;border-image:none!important;border-radius:8px!important;background:#2f74c8!important;color:#fff!important;box-shadow:inset 0 -4px 0 rgba(0,0,0,.28)!important">Info</button></div>${canSwitch(B,0)?'':'<p class="dim center" style="margin:4px 0 0;font-size:11px">Held in place.</p>'}`;
     $('#fi').onclick=()=>{menu='fight';deck()};
     $('#sw').onclick=()=>{menu='switch';deck()};$('#bag').onclick=()=>{menu='items';deck()};$('#info').onclick=()=>{infoWho=0;menu='info';deck()};
   }else if(menu==='fight'){
@@ -2129,7 +2312,7 @@ function deck(){
   }else{
     const forced=menu==='forced',free=forced||menu==='pswitch',vs=menu==='pswitch'||menu==='preview'?B.sides[1].team[incoming]:foe;
     d.innerHTML=`<div class="team mini">${B.sides[0].team.map((m,i)=>`<button data-sw="${i}" ${m.hp<=0||i===B.sides[0].a?'disabled':''}><img src="${SPR[m.id]}" alt=""><span class="mn">${DEX[m.id].name}</span>${m.hp>0&&i!==B.sides[0].a&&vs?matchup(m,vs):''}</button>`).join('')}</div>${forced?`<p class="center">Your murk fell. Pick the next one.</p>`:`<div class="center" style="margin-top:8px"><button id="bk" class="primary backbtn">◂ Back</button></div>`}`;
-    d.querySelectorAll('[data-sw]').forEach(e=>e.onclick=()=>{const i=+e.dataset.sw;if(free){if(menu==='pswitch')decided=true;menu='moves';play(replace(B,0,i))}else turn({swap:i})});
+    d.querySelectorAll('[data-sw]').forEach(e=>e.onclick=()=>{const i=+e.dataset.sw;if(free){if(PVP)return pvpAct({swap:i});if(menu==='pswitch')decided=true;menu='moves';play(replace(B,0,i))}else turn({swap:i})});
     if(!forced)$('#bk').onclick=()=>{menu=menu==='pswitch'?'preview':'moves';deck()};
   }
 }
@@ -2151,7 +2334,7 @@ function setPause(on){
       if(child!==pause && child!==pausebtn) child.inert=on;
     }
   }
-  if(on){toggles();byId('quit').hidden=!stage||!!RUN;byId('tomenu').hidden=!stage;byId('tomenu').textContent=RUN?'Save and quit':'Main menu';const onMenu=!!byId('menu');pause.querySelector('h2').textContent=onMenu?'Options':'Paused';byId('resume').textContent=onMenu?'Back':'Resume';byId('mainsite').hidden=onMenu;pause.setAttribute('aria-label',onMenu?'Options':'Paused');byId('resume').focus()}
+  if(on){toggles();byId('quit').hidden=!stage||!!RUN;byId('quit').textContent=PVP?'Forfeit and leave':'Back to team select';byId('tomenu').hidden=!stage;byId('tomenu').textContent=RUN?'Save and quit':'Main menu';const onMenu=!!byId('menu');pause.querySelector('h2').textContent=onMenu?'Options':'Paused';byId('resume').textContent=onMenu?'Back':'Resume';byId('mainsite').hidden=onMenu;pause.setAttribute('aria-label',onMenu?'Options':'Paused');byId('resume').focus()}
   else (byId('m-options')||pausebtn).focus();
 }
 byId('icon-music').src=UI.note;byId('icon-sfx').src=UI.snd;
@@ -2162,7 +2345,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')setPause(!paused)});
 for(const k of ['music','sfx']){const r=byId('vol-'+k);r.value=MUSIC.level(k);r.oninput=()=>MUSIC.setLevel(k,+r.value);r.onchange=()=>{if(k==='sfx')MUSIC.sfx('heal')}}
 byId('mute').onclick=()=>{MUSIC.toggle();toggles()};
 byId('mutefx').onclick=()=>{MUSIC.toggleSfx();toggles()};
-byId('quit').onclick=()=>{MUSIC.stop(true);setPause(false);reroll();draft()};
+byId('quit').onclick=()=>{MUSIC.stop(true);setPause(false);if(PVP){pvpLeave();return}reroll();draft()};
 byId('tomenu').onclick=()=>{MUSIC.stop(true);setPause(false);reroll();showMenu()};
 /*ROGUE-START*/
 /* ================= ROGUELIKE ================= */
