@@ -2335,7 +2335,7 @@ function setPause(on){
       if(child!==pause && child!==pausebtn) child.inert=on;
     }
   }
-  if(on){toggles();byId('quit').hidden=!stage||!!RUN;byId('quit').textContent=PVP?'Forfeit and leave':'Back to team select';byId('tomenu').hidden=!stage;byId('tomenu').textContent=RUN?'Save and quit':'Main menu';const onMenu=!!byId('menu');pause.querySelector('h2').textContent=onMenu?'Options':'Paused';byId('resume').textContent=onMenu?'Back':'Resume';byId('mainsite').hidden=onMenu;pause.setAttribute('aria-label',onMenu?'Options':'Paused');byId('resume').focus()}
+  if(on){document.body.append(pause);toggles();byId('quit').hidden=!stage||!!RUN;byId('quit').textContent=PVP?'Forfeit and leave':'Back to team select';byId('tomenu').hidden=!stage;byId('tomenu').textContent=RUN?'Save and quit':'Main menu';const onMenu=!!byId('menu');pause.querySelector('h2').textContent=onMenu?'Options':'Paused';byId('resume').textContent=onMenu?'Back':'Resume';byId('mainsite').hidden=onMenu;pause.setAttribute('aria-label',onMenu?'Options':'Paused');byId('resume').focus()}
   else (byId('m-options')||pausebtn).focus();
 }
 byId('icon-music').src=UI.note;byId('icon-sfx').src=UI.snd;
