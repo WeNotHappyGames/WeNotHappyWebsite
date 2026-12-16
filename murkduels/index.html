@@ -385,8 +385,9 @@ body:has(#stage) .msg::after,body:has(#stage) .deckbox::after,body:has(#stage) .
 /* one-screen battle: nothing in a battle scrolls; the arena takes whatever height is left */
 body:has(#stage):not(.md-cinematic-active){height:100dvh;overflow:hidden;padding-top:max(6px,env(safe-area-inset-top,0px));padding-bottom:max(6px,env(safe-area-inset-bottom,0px))}
 body:has(#stage):not(.md-cinematic-active) main#app{height:100%;display:flex;flex-direction:column;gap:4px;max-width:760px}
-body:has(#stage):not(.md-cinematic-active) #stage{flex:1 1 0;min-height:150px;height:auto!important;max-height:none}
+body:has(#stage):not(.md-cinematic-active) #stage{flex:none;height:clamp(240px,calc(100dvh - 345px),520px)!important}
 body:has(#stage):not(.md-cinematic-active) .cmdbar{flex:none}
+.tabs button{font-size:13px;padding:0 4px;min-height:0}.infobody .log{font-size:12px;text-align:left}.infobody details summary{display:none}.infobody details{margin:0}.infobody table{font-size:10px}.infobody table td,.infobody table th{padding:1px 2px!important}.infobody .chart,.infobody .chartwrap{font-size:10px}.infobody .log h3{display:none}
 body:has(#stage):not(.md-cinematic-active) .msg{margin:6px 0 0;min-height:0}
 body:has(#stage):not(.md-cinematic-active) .deckbox{margin:6px 0 0}
 body:has(#stage):not(.md-cinematic-active) .under{flex:0 1 auto;min-height:0;overflow:hidden}
@@ -1891,6 +1892,7 @@ function detail(i){const d=DEX[i];
   <p style="margin:6px 0"><strong>${d.ab}</strong> (${chg(CHARGES[d.ab])} per battle). ${d.abText}</p>
   ${d.moves.map(n=>`<div class="mvl">${tags([M[n].t])}<strong>${n}</strong> <span class="dim">${meta(M[n])} · ${M[n].uses} uses. ${M[n].d}</span></div>`).join('')}`}
 
+const logHTML=()=>'<h3>Battle log</h3>'+history.slice().reverse().map(x=>`<div>${x.head}${x.dmg?` <b class="dmg" style="color:${TCOL[x.type]||'#ffb0c8'}">${x.dmg} damage</b> to ${x.who}${x.hits>1?` (${x.hits} hits)`:''}.`:''} ${x.notes.join(' ')}</div>`).join('');
 function chart(){return `<details><summary>Type chart</summary><p class="dim">Strong attacks do 1.4x. Attacking into a type that is strong against yours does 0.55x. Dual types stack, from 0.4x up to 1.7x; if one half is weak and the other resists, it is normal damage. A monster's moves of its own type hit 20% harder.</p><p class="dim"><strong>Burn</strong> costs 1/12 of max HP each turn. <strong>Snare</strong> halves Speed and blocks switching for 3 turns. <strong>Daze</strong> skips the target's action, so it only works if you move first. Every move and ability has limited uses per battle, and switching does not refill them. Past turn 40, the dusk starts wearing both sides down.</p><div class="scroll"><table><tr><th>Attack type</th><th>Strong against</th><th>Weak against</th></tr>${TYPES.map(a=>`<tr><th>${tags([a])}</th><td>${tags(TYPES.filter(d=>typeMult(a,[d])>1))}</td><td>${tags(TYPES.filter(d=>typeMult(a,[d])<1))}</td></tr>`).join('')}</table></div></details>`}
 
 /* ---------- main menu ---------- */
@@ -1983,7 +1985,7 @@ function fight(){
     <canvas id="vfx" aria-hidden="true"></canvas><div class="fighter p1 gone" id="f1"><img alt=""></div><canvas id="drip" aria-hidden="true"></canvas><div class="fighter p0 gone" id="f0"><img alt=""></div>
     <div class="hud p1" id="h1" hidden></div><div class="hud p0" id="h0" hidden></div></div>
     <div class="cmdbar main" id="cmdbar"><div class="msg" id="msg" aria-live="polite"></div><div class="deckbox" id="deck"></div></div>
-    <div class="under"><div class="log" id="log"></div>${chart()}</div>`;
+    `;
   const battleStage=$('#stage');
   const speedButton=$('#speedbtn');
   speedButton.textContent=gameSpeed+'x';
@@ -2022,7 +2024,7 @@ function record(e,fx){
     history.push(cur={head:e.msg,hits:0,dmg:0,who:'',notes:[]});if(history.length>5)history.shift()}
   else if(fx.dmg&&fx.type){const t=e.sides[fx.hit];cur.dmg+=fx.dmg;cur.type=fx.type;cur.hits++;cur.who=DEX[t.team[t.a].id].name;if(fx.crit)cur.notes.push('Critical hit!')}
   else if(e.msg&&!/^Hit \d/.test(e.msg))cur.notes.push(fx.dmg?`${e.msg.replace(/[.!]$/,'')} (${fx.dmg} damage).`:e.msg);
-  $('#log').innerHTML='<h3>Battle log</h3>'+history.slice().reverse().map(x=>`<div>${x.head}${x.dmg?` <b class="dmg" style="color:${TCOL[x.type]||'#ffb0c8'}">${x.dmg} damage</b> to ${x.who}${x.hits>1?` (${x.hits} hits)`:''}.`:''} ${x.notes.join(' ')}</div>`).join('');
+  /* the log lives on the Info screen now */
 }
 async function play(events){
   const g=gen;busy=true;deck();
@@ -2115,9 +2117,10 @@ function deck(){
     d.querySelectorAll('[data-rv]').forEach(e=>e.onclick=()=>{menu='moves';turn({item:B.bags[0].findIndex(k=>ITEMS[k].revive),target:+e.dataset.rv})});
     $('#bk').onclick=()=>{menu='items';deck()};
   }else if(menu==='info'){
-    const m=infoWho?foe:me;
-    d.innerHTML=`<div class="row" style="justify-content:center"><button class="${infoWho?'':'primary'}" id="iy">Yours</button><button class="${infoWho?'primary':''}" id="ie">Enemy</button><button id="bk">◂ Back</button></div><div class="infobody">${detail(m.id)}</div>`;
-    $('#iy').onclick=()=>{infoWho=0;deck()};$('#ie').onclick=()=>{infoWho=1;deck()};
+    const tab=['Yours','Enemy','Log','Chart'],m=infoWho===1?foe:me;
+    const body=infoWho<2?detail(m.id):infoWho===2?`<div class="log">${history.length?logHTML():'<p class="dim">Nothing yet.</p>'}</div>`:chart().replace('<details>','<details open>');
+    d.innerHTML=`<div class="row tabs" style="justify-content:center">${tab.map((t,k)=>`<button data-t="${k}" class="${infoWho===k?'primary':''}">${t}</button>`).join('')}<button id="bk">◂ Back</button></div><div class="infobody">${body}</div>`;
+    d.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>{infoWho=+e.dataset.t;deck()});
     $('#bk').onclick=()=>{menu='moves';deck()};
   }else if(menu==='preview'){
     d.innerHTML=`<div class="row" style="justify-content:center"><button id="psw" class="primary" ${canSwitch(B,0)?'':'disabled'}>Switch murk</button><button id="keep">Keep ${DEX[me.id].name}</button></div>`;
