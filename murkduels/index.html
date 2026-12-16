@@ -516,6 +516,7 @@ body:has(#stage):not(.md-cinematic-active) .cmdbar.sub .backbtn{font-size:16px!i
   #pause button,#pause a,#pause #resume,#pause #mainsite{min-height:30px!important;height:30px!important}
 }
 body .deckbox .mainmenu button:disabled{filter:grayscale(.8) brightness(.7)!important}
+@media(max-width:600px){#stage:has(#bno) #bno{left:12px;right:auto;top:9px;font-size:20px;max-width:calc(100% - 130px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body #stage:has(#bno) #speedbtn{right:56px!important}body #stage:has(#bno) .hud.p1{top:40px!important}}
 .pvcode{font:44px/1.1 var(--disp);letter-spacing:.25em;text-align:center;margin:10px 0}.pvin{width:96px;text-transform:uppercase;text-align:center;font:inherit;letter-spacing:.2em;background:var(--panel2);color:var(--ink);border:2px solid var(--edge);border-radius:4px;padding:6px}
 </style>
 <main id="app"></main>
@@ -2059,7 +2060,7 @@ function pvpHostStart(gt,net,code,gid,sid,opp){
 function pvpLabel(){
   const old=document.getElementById('bno');if(old)old.remove();
   const e=document.createElement('div');e.id='bno';e.textContent='vs '+PVP.opp;document.getElementById('stage').append(e);
-  const place=()=>{const sp=document.getElementById('speedbtn'),st=document.getElementById('stage');if(!sp||!st||!e.isConnected)return;
+  const place=()=>{const sp=document.getElementById('speedbtn'),st=document.getElementById('stage');if(!sp||!st||!e.isConnected)return;if(innerWidth<=600){sp.style.removeProperty('right');return}
     sp.style.setProperty('right',(st.getBoundingClientRect().right-e.getBoundingClientRect().left+4)+'px','important')};
   place();if(window.ResizeObserver)new ResizeObserver(place).observe(e);document.fonts&&document.fonts.ready.then(place);
 }
@@ -2543,7 +2544,7 @@ function rogueLabel(){
   RUN.stage='battle';rogueSave(RUN);
   const e=document.createElement('div');e.id='bno';e.textContent='Battle '+RUN.n;document.getElementById('stage').append(e);
   /* keep the speed button snug against the label, whatever its width */
-  const place=()=>{const sp=document.getElementById('speedbtn'),st=document.getElementById('stage');if(!sp||!st||!e.isConnected)return;
+  const place=()=>{const sp=document.getElementById('speedbtn'),st=document.getElementById('stage');if(!sp||!st||!e.isConnected)return;if(innerWidth<=600){sp.style.removeProperty('right');return}
     sp.style.setProperty('right',(st.getBoundingClientRect().right-e.getBoundingClientRect().left+4)+'px','important')};
   place();if(window.ResizeObserver)new ResizeObserver(place).observe(e);document.fonts&&document.fonts.ready.then(place);
 }
