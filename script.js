@@ -1,3 +1,4 @@
+
 /*
   Add your real destinations below. Leave a value as "" until that page/account exists.
   Example: murk: "https://your-domain.com/murkduels"
@@ -21,8 +22,15 @@ document.querySelectorAll("[data-link]").forEach((link) => {
 
   if (destination) {
     link.href = destination;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
+
+    // Games open in the current tab.
+    if (key === "murk" || key === "dungeon") {
+      link.target = "_self";
+      link.removeAttribute("rel");
+    } else {
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+    }
   } else {
     link.addEventListener("click", (event) => {
       event.preventDefault();
