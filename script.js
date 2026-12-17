@@ -7,6 +7,7 @@ const SITE_LINKS = {
   // Keep game routes relative so the site also works below a domain subpath.
   murk: "murkduels/",
   dungeon: "darkdungeonidle/",
+  murkball: "murkball/",
   about: "",
   news: "",
   contact: "",
@@ -24,7 +25,7 @@ document.querySelectorAll("[data-link]").forEach((link) => {
     link.href = destination;
 
     // Games open in the current tab.
-    if (key === "murk" || key === "dungeon") {
+    if (key === "murk" || key === "dungeon" || key === "murkball") {
       link.target = "_self";
       link.removeAttribute("rel");
     } else {

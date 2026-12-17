@@ -220,3 +220,59 @@ body {
 .wnh-account-link:hover,.wnh-account-link:focus-visible{background:#45243f;border-color:#d29abb;outline:2px solid #d29abb;outline-offset:2px}
 @media(max-width:620px){.wnh-account-link{top:12px;right:12px;padding:11px 14px;font-size:12px}}
 /* On game pages, keep account access in the top-left so it never covers stop/pause controls on the right. */
+
+
+/* Murkball: third game tile below the existing two-game homepage artwork. */
+.desktop-game-extension {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  padding: 34px 18px 54px;
+  line-height: 1.4;
+  background: radial-gradient(ellipse at 50% 0%, rgba(75,35,83,.36), rgba(8,5,11,0) 72%);
+}
+.desktop-game-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: min(100%, 760px);
+  color: #d7b4ce;
+  font: 700 12px/1 Georgia, serif;
+  letter-spacing: .22em;
+  text-align: center;
+}
+.desktop-game-divider span {
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, #8d5a83);
+}
+.desktop-game-divider span:last-child {
+  background: linear-gradient(90deg, #8d5a83, transparent);
+}
+.desktop-murkball-card {
+  display: block;
+  width: min(340px, 82vw);
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 9px;
+  box-shadow: 0 12px 34px rgba(0,0,0,.62), 0 0 22px rgba(130,49,130,.16);
+  transition: transform .16s ease, filter .16s ease;
+}
+.desktop-murkball-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.desktop-murkball-card:hover,
+.desktop-murkball-card:focus-visible {
+  transform: translateY(-4px);
+  filter: brightness(1.08);
+  outline: 2px solid #d39cbd;
+  outline-offset: 4px;
+}
+@media (max-width: 620px) {
+  .desktop-game-extension { display: none; }
+  .mobile-murkball { background-image: url("assets/murkball-card.png"); }
+}
