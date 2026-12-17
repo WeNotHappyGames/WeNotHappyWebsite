@@ -36,7 +36,8 @@ button{touch-action:manipulation;transition:transform .06s,background .1s}button
 #fieldWrap{position:relative;flex:none;height:auto;width:min(100%,calc((100dvh - 20px)*733/1295));max-width:100%;align-self:center}
 #side{position:absolute;inset:0;display:block;pointer-events:none;overflow:hidden;border-radius:10px}
 #side>*{pointer-events:auto}
-#money{position:absolute;top:10px;left:10px;padding:5px 14px;background:rgba(26,16,48,.84);border-radius:999px}
+#money{position:absolute;top:10px;left:10px;width:max-content;min-width:112px;padding:6px 10px;background:rgba(26,16,48,.86);border-radius:8px}
+#setbtn{position:absolute;top:90px;left:10px;width:112px;padding:9px 4px;background:rgba(26,16,48,.86)}#setbtn.on{background:var(--acc);color:#1a1030}
 #money b{font-size:1.6rem}#money small{display:block;font-size:.72rem}
 #tabs{position:absolute;top:10px;right:10px;flex-direction:column;width:96px}
 #tabs button{flex:none;background:rgba(26,16,48,.86);padding:9px 4px}#tabs button.on{background:var(--acc);color:#1a1030}
@@ -46,6 +47,13 @@ button{touch-action:manipulation;transition:transform .06s,background .1s}button
 .sh{display:flex;align-items:center;gap:6px;margin-bottom:6px}.sh .t{flex:1;min-width:0}.sh small{display:block;color:var(--mut);font-size:.72rem}
 .pal{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pk{display:flex;flex-direction:column;align-items:center;padding:4px 2px;line-height:1}.pk img{width:38px;height:38px;object-fit:contain}.pk small{font-size:.72rem;margin-top:3px}.pk.no{opacity:.45}
 .tools2{display:flex;gap:6px;margin-bottom:6px}.tools2 button{flex:1;padding:4px}
+#fieldWrap{container-type:inline-size}
+#lcol{position:absolute;top:10px;left:10px;display:flex;flex-direction:column;gap:4px;width:clamp(88px,24cqw,114px)}
+#money,#setbtn{position:static;width:100%;min-width:0}
+#money{padding:4px 8px}#money b{font-size:clamp(1.05rem,5.2cqw,1.6rem)}#money small{font-size:clamp(.58rem,2.6cqw,.72rem)}
+#setbtn{padding:clamp(4px,1.4cqw,9px) 4px;font-size:clamp(.7rem,3.2cqw,1rem)}
+#tabs{gap:4px;width:clamp(78px,21cqw,100px)}
+#tabs button{padding:clamp(4px,1.4cqw,9px) 4px;font-size:clamp(.7rem,3.2cqw,1rem)}
 #toast{position:absolute;top:72px;left:50%;transform:translate(-50%,-10px);background:var(--acc);color:#1a1030;font-weight:800;padding:8px 14px;border-radius:999px;opacity:0;pointer-events:none!important;transition:opacity .2s,transform .2s;z-index:6;max-width:90%;text-align:center}#toast.show{opacity:1;transform:translate(-50%,0)}
 .strip .row{flex:none;width:132px;flex-direction:column;text-align:center;border:0;border-radius:10px;background:#3b2575;justify-content:center}.strip .row small{font-size:.7rem}
 .strip .tools{flex:none;flex-direction:column;margin:0;justify-content:center}.strip textarea{flex:none;width:220px;height:auto}
@@ -55,7 +63,7 @@ button{touch-action:manipulation;transition:transform .06s,background .1s}button
 <div id="app">
 <div id="fieldWrap"><canvas id="cv" width="733" height="1295" aria-label="Pachinko machine"></canvas>
 <div id="side">
-<div id="money"><small>Coins</small><b class="h" id="coins">0</b><small id="sub"></small></div>
+<div id="lcol"><div id="money"><small>Coins</small><b class="h" id="coins">0</b><small id="sub"></small></div><button id="setbtn" data-t="settings">Settings</button></div>
 <div id="tabs"><button data-t="murks" class="on">Murks</button><button data-t="pegs">Pegs</button><button data-t="upg">Upgrades</button><button data-t="goals">Goals</button><button data-t="stats">Stats</button></div>
 <div id="toast" role="status"></div><div id="panel"></div>
 </div></div></div>
@@ -110,7 +118,12 @@ function drop(x,only){if(edit||balls.length>=capacity())return false;const t=onl
  balls.push({t,x:366+[-32,0,32][Math.random()*3|0]+(Math.random()-.5)*10,y:30,vx:(Math.random()-.5)*16,vy:0,a:0,pm:1,ph:4,bonus:0,still:0,hit:new Map()});S.st.dropped++;return true}
 function earn(n,x,y,col){n*=1+(S.bonus||0);S.coins+=n;S.total+=n;texts.push({s:'+'+fmt(n),x,y,life:1,col:col||'#ffd23f'});if(texts.length>40)texts.shift()}
 // ---- PHYSICS ----
-function hitPeg(b,p,B,chain){const P=PEGS[p.t];pulse.set(p,perf);const v=P.val*(1+.25*lv('pegval'))*B.mult*b.pm;if(v>0)earn(v,p.x,p.y-20,'#fff');if(P.mul)b.pm*=P.mul;if(P.zap)b.vx+=(Math.random()<.5?-1:1)*P.zap;
+let AC=null,unlocked=false,lastSnd=0,muted=(()=>{try{return localStorage.getItem('murkMute')=='1'}catch(e){return false}})();
+const PENT=[523,587,659,784,880];
+function snd(t){if(muted||!unlocked)return;try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state=='suspended')AC.resume();
+ const now=AC.currentTime;if(now-lastSnd<.04)return;lastSnd=now;const sp=t!='regular',f=PENT[Math.random()*5|0]*(sp?2:1)*(t=='multiplier'?.5:1),vol=Math.max(.02,.07/Math.sqrt(1+balls.length*.3)),d=sp?.16:.08;
+ const o=AC.createOscillator(),g=AC.createGain();o.type=sp?'triangle':'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(vol,now+.005);g.gain.exponentialRampToValueAtTime(.0001,now+d);o.connect(g);g.connect(AC.destination);o.start(now);o.stop(now+d+.02)}catch(e){}}
+function hitPeg(b,p,B,chain){const P=PEGS[p.t];snd(p.t);pulse.set(p,perf);const v=P.val*(1+.25*lv('pegval'))*B.mult*b.pm;if(v>0)earn(v,p.x,p.y-20,'#fff');if(P.mul)b.pm*=P.mul;if(P.zap)b.vx+=(Math.random()<.5?-1:1)*P.zap;
  if(chain)return;const t=b.t;
  if(t=='fire')b.pm*=1.06;else if(t=='air'){if(Math.random()<.25)b.vy-=320}else if(t=='ice'){b.vx*=.6;b.vy*=.8}
  else if(t=='lightning'){let best=null,bd=170*170;for(const q of S.placed){if(q===p||q.t=='regular')continue;const d=(q.x-p.x)**2+(q.y-p.y)**2;if(d<bd&&(b.hit.get(q)||0)<perf-120){bd=d;best=q}}
@@ -193,10 +206,11 @@ function render(){panel.innerHTML='';if(!open)return;if(tab=='pegs'&&edit){strip
   panel.append(row(null,`${U.n} · Lv ${l}`,U.d,btn(mx?'Max':fmt(c),()=>{if(S.coins>=c&&!mx){S.coins-=c;S.up[k]=l+1;save()}},mx||S.coins<c)))}
  if(tab=='goals'){const dn=ACH.filter(a=>S.ach[a.id]).length;panel.append(row(null,`Payout bonus +${Math.round((S.bonus||0)*100)}%`,`Each goal adds +5% to all coins earned, forever. ${dn}/${ACH.length} done.`));
   for(const a of ACH.slice().sort((x,y)=>!!S.ach[x.id]-!!S.ach[y.id])){const d=S.ach[a.id];panel.append(row(null,(d?'\u2713 ':'')+a.n,`${a.d}: ${fmt(Math.min(a.p(),a.g))} / ${fmt(a.g)}`,null,d))}}
+ if(tab=='settings'){panel.append(row(null,'Sound','Soft chime when Murks hit pegs.',btn(muted?'Off':'On',()=>{muted=!muted;try{localStorage.setItem('murkMute',muted?'1':'0')}catch(e){}})));
+  panel.append(row(null,'Reset progress',rs?'Press again within 4 seconds to confirm.':'Erases all coins, Murks, pegs and goals.',btn(rs?'Confirm reset':'Reset',()=>{if(rs){S=fresh();balls=[];save();rs=false}else{rs=true;setTimeout(()=>{rs=false;lastSig=''},4000)}})))}
  if(tab=='stats'){const z=S.st.zones;[['Total earned',fmt(S.total)],['Murks dropped',S.st.dropped],['Peg hits',S.st.hits],['Best single payout',fmt(S.st.best)],
   ['Red zone',z[0]+z[4]],['Yellow zone',z[1]+z[3]],['Green zone',z[2]]].forEach(([a,b])=>panel.append(row(null,a,String(b))));
-  const cl=btn('Reset all progress',()=>{if(rs){S=fresh();balls=[];save()}else{rs=true;setTimeout(()=>rs=false,4000)}});panel.append(cl);
-  panel.append(row(null,'',rs?'Press again within 4 seconds to confirm.':''))}}
+  }}
 function strip(){const h=document.createElement('div');h.className='sh';h.innerHTML=`<div class='t'><div class='h'>Tap a peg to swap it</div><small>${PEGS[sel].n}: ${PEGS[sel].d}</small></div>`;const d=btn('Dev',()=>{dev=!dev});if(dev)d.className='on';const dn=btn('Done',()=>{edit=false});dn.className='on';h.append(d,dn);panel.append(h);
 if(dev){const t=document.createElement('div');t.className='tools2';[['replace','Replace'],['place','Place'],['move','Move'],['erase','Erase']].forEach(([k,l])=>{const b=btn(l,()=>{tool=k});if(tool==k)b.className='on';t.append(b)});panel.append(t)}
 const g=document.createElement('div');g.className='pal';for(const t in PEGS){const st=S.stock[t]||0,b=document.createElement('button');b.className='pk'+(sel==t?' on':'')+(t!='regular'&&!st&&!dev?' no':'');b.title=PEGS[t].n;b.innerHTML=`<img src='${A['peg_'+t]}' alt='${PEGS[t].n}'><small>${t=='regular'?'∞':st}</small>`;b.onclick=()=>{sel=t;if(!dev)tool='replace';render();ui()};g.append(b)}panel.append(g)}
@@ -227,8 +241,8 @@ function ownedOn(){let n=0;for(const t in S.on)if(S.on[t])n+=S.owned[t]||0;retur
 function aff(){let s='';for(const t in BALLS)s+=S.coins>=Math.ceil(BALLS[t].cost*Math.pow(1.25,S.owned[t]||0))?1:0;for(const t in PEGS)s+=S.coins>=Math.ceil(PEGS[t].cost*Math.pow(1.15,S.pegsOwned[t]||0))?1:0;for(const k in UPG)s+=S.coins>=costOf(UPG[k].base,UPG[k].g,lv(k))?1:0;return s}
 let rs=false,lastSig='';
 function ui(){$('coins').textContent=fmt(S.coins);$('sub').textContent=`Murks in play ${balls.length}`;
- const sig=tab+open+edit+tool+sel+dev+aff()+(tab=='goals'?Math.floor(perf/1000):'');if(sig!==lastSig&&document.activeElement.tagName!='TEXTAREA'){lastSig=sig;panel.className=(open?'open':'')+(open&&edit&&tab=='pegs'?' strip':'');document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',open&&x.dataset.t==tab));render()}}
-document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{if(open&&tab==b.dataset.t)open=false;else{tab=b.dataset.t;open=true}if(!open||tab!='pegs')edit=false;lastSig='';ui()});
+ const sig=tab+open+edit+tool+sel+dev+aff()+(tab=='goals'?Math.floor(perf/1000):'');if(sig!==lastSig&&document.activeElement.tagName!='TEXTAREA'){lastSig=sig;panel.className=(open?'open':'')+(open&&edit&&tab=='pegs'?' strip':'');document.querySelectorAll('#tabs button,#setbtn').forEach(x=>x.classList.toggle('on',open&&x.dataset.t==tab));render()}}
+document.querySelectorAll('#tabs button,#setbtn').forEach(b=>b.onclick=()=>{if(open&&tab==b.dataset.t)open=false;else{tab=b.dataset.t;open=true}if(!open||tab!='pegs')edit=false;lastSig='';ui()});
 // ---- SAVE ----
 function save(){try{localStorage.setItem('murkPachinko',JSON.stringify(S))}catch(e){}cloud()}
 let cT=0;async function cloud(){const sb=window.WNH_SUPABASE;if(!sb||Date.now()-cT<15000)return;cT=Date.now();
@@ -236,5 +250,6 @@ let cT=0;async function cloud(){const sb=window.WNH_SUPABASE;if(!sb||Date.now()-
 async function cloudLoad(){const sb=window.WNH_SUPABASE;if(!sb)return;try{const{data:{user}}=await sb.auth.getUser();if(!user)return;
  const{data}=await sb.from('game_saves').select('data').eq('user_id',user.id).eq('game','murk_pachinko').maybeSingle();if(data&&data.data&&(data.data.total||0)>S.total){S=Object.assign(fresh(),data.data);lastSig=''}}catch(e){}}
 setInterval(save,5000);
+addEventListener('pointerdown',()=>{unlocked=true;if(AC&&AC.state=='suspended')AC.resume()},true);
 function start(){cloudLoad();render();requestAnimationFrame(frame)}
 </script></body></html>
