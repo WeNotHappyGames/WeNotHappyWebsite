@@ -1036,7 +1036,8 @@ function newBattle(mine,foes,rng=Math.random){return{bags:[makeBag(rng),makeBag(
 const act=(b,s)=>b.sides[s].team[b.sides[s].a];
 const dx=m=>DEX[m.id];
 const has=(m,n)=>dx(m).ab===n&&m.ab>0;
-const perk=(m,n)=>!!m.perks&&m.perks.includes(n); /* roguelike passives */
+const perk=(m,n)=>!!m.perks&&m.perks.includes(n);
+const pn=(m,n)=>m.perks?m.perks.filter(x=>x===n).length:0; /* how many copies of a stackable upgrade */ /* roguelike passives */
 const usable=m=>{const l=dx(m).moves.filter(n=>m.pp[n]>0&&!(M[n].once&&m.last===n));return l.length?l:['Last Gasp']};
 /* spend one charge of the active monster's ability and announce it */
 function spend(b,s){const m=act(b,s);m.ab--;say(b,`${who(b,s)}'s ${dx(m).ab}! (${m.ab} left)`,{ability:s,name:dx(m).ab})}
@@ -1127,7 +1128,7 @@ function mod(m,on,ctx){const e=X[dx(m).ab];return e&&e.on===on&&m.ab>0&&(!e.if||
 function calc(b,s,move,first){
   const a=act(b,s),d=act(b,1-s),ctx={a,d,m:move,first,tm:typeMult(move.t,dx(d).types),rng:b.rng};
   const off=mod(a,'atk',ctx),grd=mod(d,'def',ctx);
-  let x=move.p*(dx(a).atk*stage(a.st.atk))/(dx(d).def*stage(move.pierce||off&&off.ignore?Math.min(0,d.st.def):d.st.def))*.75*(a.k||1)*(a.dm||1)/(d.dr||1);
+  let x=move.p*(dx(a).atk*stage(a.st.atk))/(dx(d).def*stage(move.pierce||off&&off.ignore||perk(a,'pierce')?Math.min(0,d.st.def):d.st.def))*.75*(a.k||1)*(a.dm||1)/(d.dr||1);
   if(off)x*=off.x;
   if(grd&&grd.x)x*=grd.x;
   if(dx(a).types.includes(move.t))x*=1.2;
@@ -1142,6 +1143,8 @@ function calc(b,s,move,first){
   if(grd&&grd.cap)x=Math.min(x,d.max*grd.cap);
   if(perk(a,'opener')&&a.fresh)x*=1.25;
   if(perk(a,'under')&&a.hp<a.max/2)x*=1.25;
+  if(perk(a,'exec')&&d.hp<d.max*.25)x*=1.3;
+  if(perk(a,'moment'))x*=1+Math.min(.2,.04*(a.turns||0));
   if(perk(d,'thick')&&tm>1)x*=.75;
   /* a resisted move never hits hard, whatever boosts it: shared across all its hits */
   if(tm<1)x=Math.min(x,d.max*.22/(move.hits?(move.hits[0]+move.hits[1])/2:1));
@@ -1163,11 +1166,12 @@ function useMove(b,s,name,first){
   if(!m.p&&targets&&d.hp>0&&mod(d,'hush',{})){a.last=name;spend(b,f);say(b,'The move fizzles out.');return}
   if(targets){
     if(d.hp<=0){say(b,'There is nothing to hit.');return}
-    const miss=b.rng()*100>=m.acc;
+    const miss=b.rng()*100>=m.acc+6*pn(a,'acc');
     if(has(a,'Lidless')){if(miss)spend(b,s)}
     else{
       if(miss){say(b,'It missed!');return}
       if(has(d,'Flicker Step')&&b.rng()<.3){spend(b,f);say(b,'The attack was dodged!');return}
+      if(perk(d,'lucky')&&b.rng()<.12){say(b,'A lucky dodge!');return}
     }
   }
   if(m.p){
@@ -1181,9 +1185,9 @@ function useMove(b,s,name,first){
     /* damage abilities that apply to this attack; each costs one charge */
     const boosts=[[s,has(a,'Flashover')&&a.fresh],[s,has(a,'Blood Scent')&&d.hp<d.max/2],[s,has(a,'Ambush')&&first],[s,has(a,'Carrion Eye')&&alive(b,s)<b.sides[s].team.length],[f,has(d,'Triple Sight')&&tm>1],[f,has(d,'Thin as Air')&&d.hp===d.max]].filter(x=>x[1]);
     for(let i=0;i<n&&d.hp>0;i++){
-      let crit=b.rng()<Math.max(off&&off.critOdds||.06,m.crit||0)+(perk(a,'keen')?.2:0);
+      let crit=b.rng()<Math.max(off&&off.critOdds||.06,m.crit||0)+(perk(a,'keen')?.2:0)+.06*pn(a,'crit');
       if(crit&&grd&&grd.nocrit){crit=false;spend(b,f)}
-      let dmg=Math.max(1,Math.round(calc(b,s,m,first)*swing*(.9+b.rng()*.1)*(crit?1.3:1)));
+      let dmg=Math.max(1,Math.round(calc(b,s,m,first)*swing*(.9+b.rng()*.1)*(crit?1.3+.15*pn(a,'critd'):1)));
       let held=false;
       if(dmg>=d.hp&&has(d,'Slag Shell')){dmg=d.hp-1;held=true}
       const grit=dmg>=d.hp&&d.hp>1&&perk(d,'grit')&&!d.gritUsed;
@@ -1204,7 +1208,7 @@ function useMove(b,s,name,first){
     a.last=name;
     if(m.wipe&&d.hp>0&&Object.values(d.st).some(v=>v>0)){for(const k in d.st)if(d.st[k]>0)d.st[k]=0;say(b,'Raised stats are washed away!')}
     if(m.sap&&d.hp>0&&d.last in d.pp){d.pp[d.last]=Math.max(0,d.pp[d.last]-m.sap);say(b,`${who(b,f)}'s ${d.last} loses uses.`)}
-    if(d.hp<=0)faint(b,f);
+    if(d.hp<=0){faint(b,f);if(a.hp>0&&perk(a,'spoils'))heal(b,s,a.max*.15,`${who(b,s)} feeds on the win.`)}
     if(m.drain)heal(b,s,total*m.drain,`${who(b,s)} drains some HP.`);
     if(has(a,'Swallow Whole')&&a.hp<a.max){spend(b,s);heal(b,s,total*.25,`${who(b,s)} restores HP.`)}
     if(m.recoil&&!(off&&off.norecoil))hurt(b,s,total*m.recoil,`${who(b,s)} is hurt by recoil.`);
@@ -1246,6 +1250,8 @@ function endTurn(b){
     if(m.hp>0&&has(m,'Ash Regrowth')&&m.hp<m.max){spend(b,s);heal(b,s,m.max/12,`${who(b,s)} regrows.`)}
     trigger(b,s,'end');
     if(m.hp>0&&perk(m,'mend')&&m.hp<m.max)heal(b,s,m.max/14,`${who(b,s)} mends.`);
+    if(m.hp>0&&perk(m,'second')&&!m.windUsed&&m.hp<m.max*.25){m.windUsed=true;heal(b,s,m.max*.25,`${who(b,s)} catches a second wind.`)}
+    if(m.hp>0&&perk(m,'adren')&&!m.adrUsed&&m.hp<m.max/2){m.adrUsed=true;say(b,`${who(b,s)} is running on adrenaline.`);boost(b,s,{spd:1})}
     if(m.hp>0&&perk(m,'purge')&&m.status&&b.rng()<.35){m.status=null;m.snare=0;say(b,`${who(b,s)} shakes off its affliction.`)}
     if(m.hp>0&&has(m,'Clingfilm')&&act(b,1-s).hp>0)spend(b,s);
     if(m.hp>0&&has(m,'Stoked')&&m.turns%2===0&&m.st.atk<3){spend(b,s);boost(b,s,{atk:1})}
@@ -1267,7 +1273,7 @@ function useItem(b,s,i,target){
     if(!t||t.hp>0){say(b,'It had no effect.');return}
     Object.assign(t,{hp:Math.round(t.max*it.revive),status:null,snare:0,daze:false,st:{atk:0,def:0,spd:0}});say(b,`${dx(t).name} is back on its feet!`);return}
   if(!itemHelps(it,m)){say(b,'It had no effect.');return}
-  if(it.heal){const was=m.hp;heal(b,s,Math.min(it.heal,m.max),'');say(b,`${who(b,s)} regains ${m.hp-was} HP.`)}
+  if(it.heal){const was=m.hp;heal(b,s,Math.min(Math.round(it.heal*(1+.25*pn(m,'medic'))),m.max),'');say(b,`${who(b,s)} regains ${m.hp-was} HP.`)}
   if(it.cure){m.status=null;m.snare=0;if(it.cure==='all'){m.daze=false;for(const k in m.st)if(m.st[k]<0)m.st[k]=0}say(b,`${who(b,s)} is cured.`,{heal:s})}
 }
 /* action: {move:name}, {swap:index} or {item:bagIndex} */
@@ -2450,6 +2456,18 @@ const UPS={
   thick:{n:'Thick Skin',d:'Super effective hits deal 25% less to it.'},
   purge:{n:'Purge',d:'May shake off a status at the end of a turn.'},
   stock:{n:'Deep Reserves',d:'+2 uses on every move.'},
+  second:{n:'Second Wind',d:'Once a battle, heals 25% HP when it drops below 25%.'},
+  moment:{n:'Momentum',d:'Hits 4% harder for each turn on the field, up to 20%.'},
+  adren:{n:'Adrenaline',d:'Once a battle, gains +1 Speed when it drops below half HP.'},
+  exec:{n:'Executioner',d:'Hits 30% harder against foes below 25% HP.'},
+  pierce:{n:'Armor Piercing',d:'Ignores the foe\'s raised Defense.'},
+  spoils:{n:'Spoils',d:'Heals 15% HP after knocking a foe out.'},
+  lucky:{n:'Lucky Break',d:'12% chance to dodge any attack.'},
+  crit:{n:'Sharpshooter',d:'+6% critical hit chance.',up:m=>{}},
+  critd:{n:'Heavy Hitter',d:'Critical hits deal +15% more.',up:m=>{}},
+  acc:{n:'Steady Aim',d:'+6% accuracy on every move.',up:m=>{}},
+  medic:{n:'Medic',d:'Healing items restore 25% more to it.',up:m=>{}},
+  xp:{n:'Quick Learner',d:'Gains 15% more XP.',up:m=>{}},
 };
 const isStat=k=>!!UPS[k].up;
 /* an upgrade after every battle; items too after battle 1 and every 5th battle */
@@ -2478,7 +2496,7 @@ function rogueBank(run,b){
   run.party.forEach((m,i)=>{const bm=b.sides[0].team[i],row={m,from:m.lv,gain:0,fought:bm.used};
     if(bm.used)m.fights++;
     if(won){
-      row.gain=Math.round(RG.need(foeLv)*(bm.used?1.15:.65));m.xp+=row.gain;
+      row.gain=Math.round(RG.need(foeLv)*(bm.used?1.15:.65)*(1+.15*pn(m,'xp')));m.xp+=row.gain;
       while(m.xp>=RG.need(m.lv)){m.xp-=RG.need(m.lv);m.lv++}
       /* survivors get some HP back; fallen murks stay down until revived */
       m.hpf=bm.hp>0?Math.min(1,bm.hp/bm.max+.5):0;
